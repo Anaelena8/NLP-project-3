@@ -1,6 +1,6 @@
 # Team guide: NLP1 Project 3 (TweetEval emoji, LLMs)
 
-Same format as the Project 1 and 2 guides. This one starts as a **plan**: fill in the *Did* parts and the status column as we go.
+Same format as the Project 1 and 2 guides. It started as a **plan**; the *Did* parts, answers and status column are now filled in.
 
 **Deadline:** *(fill in)*. Deliverables: *(fill in: slides / blog / repo link)*
 **Course notebook:** github.com/nlp-illc/nlp1-student/blob/main/part3/project.ipynb
@@ -124,7 +124,7 @@ Full tables + figures: `results/step1/step1_summary.md`. Dev macro-F1 (points; �
 | Experiment (dev) | Settings → macro-F1 | Kept |
 |---|---|---|
 | framing (0-shot) | score letters 1.3 · generate letters 1.2 (8.8% unparseable) · emoji / name as answers: not run (out of memory on the T4; fixed too late to rerun) | score letters (shared, = LoRA's format) |
-| instruction (0-shot) | tutorial 1.3 · **minimal 2.5** · task 0.7 · detailed 1.8 | minimal |
+| instruction (0-shot) | tutorial 1.3 (= `base_0shot`; step 2's run gave 1.2, 99% identical answers: GPU batching noise) · **minimal 2.5** · task 0.7 · detailed 1.8 | minimal |
 | k (balanced demos, inline) | 0: 2.5 · 1: 2.1 ± 0.5 · 5: 1.4 ± 0.3 · 10: 2.0 ± 0.3 · 20: 2.4 ± 0.7 · **40: 2.8 ± 0.1** | 40 |
 | choice (k = 40) | random 2.1 ± 0.6 · balanced 2.8 ± 0.1 · **similar (TF-IDF) 12.3 ± 3.1** | similar |
 | order | random 12.3 ± 3.1 · grouped by emoji 8.6 ± 0.9 · **most similar last 14.1** | most similar last |
@@ -335,7 +335,7 @@ The best prompt (`prompt_best`, deterministic, 1 run) was scored in a second Col
 | Qwen + LoRA 10k (3 seeds) | 10.1 | 10.2 | +0.1 ± 1.2 | 82% ± 3 | 71% ± 5 |
 | Qwen best prompt (step 1) | 9.2 | 10.4 | +1.3 [−0.5, +3.1] | 49% | 30% |
 
-- **Reading:** rewording is where the LLM clearly beats P1/P2. P1 and P2 lose ~4 points and keep only 37% / 49% of
+- **Reading:** rewording is where the fine-tuned LLM clearly beats P1/P2. P1 and P2 lose ~4 points and keep only 37% / 49% of
   their answers: they match words (BPE tokens, GloVe vectors), and a paraphrase changes the words. LoRA keeps 82% and
   its F1 doesn't move: pretraining taught it that different words can mean the same thing. (P2 F1 on the 400-tweet
   originals is higher than LoRA 10k's; the comparison is about the *change*, each system against itself.)
@@ -513,7 +513,7 @@ C.save_preds(OUT, "fewshot_k5_s0__dev", ids, y, probs)
 
 - `common.macro_f1` averaged over every label in gold or predictions, so an unparseable answer (−1) became a 21st class with F1 = 0 and lowered every generation score. Fixed in the step-1 PR (scoring results never had −1, so they are unchanged).
 - Step 1's emoji/name scoring ran out of GPU memory on the T4 (log-softmax over the whole sequence × 150k vocabulary);
-  fixed, but those 4 framing runs are still to be redone.
+  fixed, but too late to redo those 4 framing runs (reported as not run).
 - The dev subset shares exact / near-duplicate tweets with the training set (4.4% / 5.3%, test: 0.1% / 0.9%). It barely
   matters for LoRA, but retrieval-based prompting copies their labels, so step 1's dev score (20.1) overstates test (11.4).
 - `common.parse_letter` reads only the first character ("I think it's (E)" → I); step 1 uses a stricter parser (`p3/prompting/labels.py`).
@@ -528,7 +528,7 @@ C.save_preds(OUT, "fewshot_k5_s0__dev", ids, y, probs)
 
 ## 8. Oral exam: likely questions
 
-Fill in the short answers once the results are in. Each of us should be able to answer **all** of these.
+Each of us should be able to answer **all** of these.
 
 | Question | Short answer |
 |---|---|
@@ -555,5 +555,4 @@ Fill in the short answers once the results are in. Each of us should be able to 
 | Code: `p3/common.py`, `lora.py`, `ood_build.py`, `ood.py`, `ood_baselines.py`, `compare.py`, Colab notebook | Claude Code | *(fill in)* |
 | Choice of OOD sources and labelling rule; cutting the sweep to fit Colab time | Claude Code, decided together | *(fill in)* |
 | Step 1 code (`p3/prompting/`), 4b/4c code, notebooks, tests, draft answers in this guide | Claude Code | Offline tests (39) on a tiny model; ran everything in Colab; LoRA retrain reproduced Ana-Elena's numbers; dev/test gap traced to duplicates. *(Pravallika: add what you read or changed yourself)* |
-| Step 5 analysis (`p3/selective.py`) and rationale; slides 1, 4b, 4c, 5 and the combined deck | Claude Code | Threshold fixed on dev, not test (only LoRA had dev predictions; others marked). *(Pravallika: check the numbers on the slides against `results/`)* |
-| *(fill in)* | | |
+| Step 5 analysis (`p3/selective.py`) and rationale; slides 1, 4b+4c, 5 and the combined deck | Claude Code | Threshold fixed on dev, not test (only LoRA had dev predictions; others marked). *(Pravallika: check the numbers on the slides against `results/`)* |
