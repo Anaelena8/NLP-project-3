@@ -41,7 +41,7 @@ answer that, so it matters as much as the F1 numbers.
 | 4b | Paraphrase robustness: build paraphrases, check their quality, run all models | Pravallika | ✅ base, LoRA, P1, P2 (`results/step4bc/`); best prompt (running) and the hand check to do |
 | 4c | Our own stress test (e.g. typos, strip hashtags/mentions, adversarial words) | Pravallika | ✅ base, LoRA, P1, P2 (`results/step4bc/`); best prompt (running) to do |
 | 5 | Ideas to improve robustness + rationale for one | **together** | ✅ draft by Pravallika (selective prediction, evidence in `results/step5/`); Ana-Elena: read and agree |
-| ★ | Extra mile (optional): test one idea from 5 (e.g. chain-of-thought, selective prediction) | whoever has time | ✅ partly: selective prediction and paraphrase voting tested on saved predictions (step 5) |
+| ★ | Extra mile (optional): test one idea from 5 (e.g. chain-of-thought, selective prediction) | whoever has time | — skipped (optional) |
 | | Write-up / slides | both, each for own parts | ✅ full deck `slides/slides_P3.html` / `.pdf` (1–5); best-prompt 4b/4c numbers marked *to run* until the Colab run is back |
 
 **Why this split:** steps 1 and 2 don't depend on each other, so they run in parallel. LoRA training is the heaviest piece
@@ -457,8 +457,8 @@ removal) while individual answers flip. We can't make a 0.5B model much smarter 
 
 ### Extra mile (optional)
 
-Done in part: idea 1 and idea 2 tested on saved predictions above (no new GPU runs). Not done: augmentation (idea 3)
-and calibration (idea 4).
+Skipped (optional; we decided not to do it). The numbers in step 5 come from predictions we already had and only back
+up the rationale; we did not build or train anything new for it.
 
 ---
 
