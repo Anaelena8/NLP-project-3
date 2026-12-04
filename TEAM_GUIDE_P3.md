@@ -34,7 +34,7 @@ answer that, so it matters as much as the F1 numbers.
 | # | Item from the course notebook | Owner | Status |
 |---|---|---|---|
 | 0 | Shared setup (section 3): model, test subset, label format, `predict()` + `evaluate()` | **together** | ✅ code in `p3/common.py` (Pravallika: check section 3) |
-| 1 | 0-shot and few-shot prompting: instruction, number/order/choice of examples, sampling parameters, optionally a 2nd model family | Pravallika | ⏳ code ready (`p3/prompting/`, `colab/step1_prompting.ipynb`), to run on Colab |
+| 1 | 0-shot and few-shot prompting: instruction, number/order/choice of examples, sampling parameters, optionally a 2nd model family | Pravallika | ✅ results in `results/step1/` (framing emoji/name runs and other model families still to run) |
 | 2 | LoRA fine-tuning: why LoRA, hyperparameters, resource cost vs. F1 | **us** | ✅ |
 | 3 | Comparisons: one results table + figures (P1, P2, prompting, LoRA) with uncertainty and resource cost | **us** (Pravallika sends her numbers in the shared format) | ✅ without prompting; re-run `p3/compare.py` once step 1 results are in `results/step1/` |
 | 4a | Domain shift: find or build out-of-domain data, run all models | **us** | ✅ (prompting systems: score them on `data/ood_*.jsonl` too) |
@@ -113,25 +113,48 @@ where possible, so every robustness result covers every model.
 - Sampling: greedy vs. temperature sampling; compare with scoring the 20 labels directly (no sampling at all).
 - Report how often the output can't be parsed.
 
-**Did:** `p3/prompting/` + `colab/step1_prompting.ipynb` (design and reasons: `docs/step1_prompting.md`). The starting
-point is the shared setup (= `base_0shot`, 1.3 macro-F1 on test). Eight experiments on the 1k dev subset, each changing
-one thing and carrying the winner forward: framing (letter / emoji / name answers × scoring the 20 answers / generating),
-instruction (4 wordings), k = 0–40 demos, demo choice (random / balanced / similar tweets via TF-IDF), order, inline vs.
-chat-turn demos, sampling (greedy, T 0.3–1.5, top-p, 5-sample vote), other model families (SmolLM2-360M, Llama-3.2-1B,
-Qwen2.5-1.5B). 3 seeds wherever the seed matters. Final setting `prompt_best` scored once on test + both OOD sets.
-Tables: `results/step1/step1_summary.md`. *(fill in the key numbers after the Colab run)*
+**Did:** `p3/prompting/` + `colab/step1_prompting.ipynb` (design and reasons: `docs/step1_prompting.md`). Start = the
+shared setup (`base_0shot`). Experiments on the 1k dev subset, each changing one thing and carrying the winner forward.
+Full tables + figures: `results/step1/step1_summary.md`. Dev macro-F1 (points; ± = sd over 3 seeds where the seed matters):
 
-**Answers** *(draft; check every claim against the numbers before the oral)*:
-- *LLM:* Qwen2.5-0.5B-Instruct, the course model and our LoRA base, so prompting vs. LoRA compares two ways of adapting
-  one model; small enough to try ~70 prompt settings on a free T4. *(other families: fill in whether any prompts better)*
-- *Framing:* main framing = multiple choice A–T, answered by scoring the 20 letters (never unparseable, no sampling).
-  Generating and parsing tells us how much error is format-following: *(unparseable rate X% for generate)*. Emoji/name
-  answers avoid the letter↔emoji mapping that small models struggle with: *(better / worse by X)*.
-- *Instruction:* *(fill in: spread between the 4 wordings vs. the seed spread)*.
-- *Examples:* *(fill in: F1 vs. k curve; balanced vs. random vs. similar; whether order moves the score more than the
-  seed spread does)*. Expectation: similar demos help most for topical emojis (🎄, 🇺🇸, 📷 check-ins).
-- *Sampling:* *(fill in)*. Expectation: sampling only adds noise for a 1-token answer; a 5-sample vote recovers part of it.
-- Base 0-shot is near chance (1.3 vs. 1.8 for always-❤): the 0.5B model mostly answers the same letter.
+| Experiment (dev) | Settings → macro-F1 | Kept |
+|---|---|---|
+| framing (0-shot) | score letters 1.3 · generate letters 1.2 (8.8% unparseable) · emoji / name: *not run (out of memory, fixed; rerun pending)* | score letters (shared, = LoRA's format) |
+| instruction (0-shot) | tutorial 1.3 · **minimal 2.5** · task 0.7 · detailed 1.8 | minimal |
+| k (balanced demos, inline) | 0: 2.5 · 1: 2.1 ± 0.5 · 5: 1.4 ± 0.3 · 10: 2.0 ± 0.3 · 20: 2.4 ± 0.7 · **40: 2.8 ± 0.1** | 40 |
+| choice (k = 40) | random 2.1 ± 0.6 · balanced 2.8 ± 0.1 · **similar (TF-IDF) 12.3 ± 3.1** | similar |
+| order | random 12.3 ± 3.1 · grouped by emoji 8.6 ± 0.9 · **most similar last 14.1** | most similar last |
+| style | inline in the system prompt 14.1 · **chat turns 20.1** | chat |
+| sampling (generate instead of score) | greedy 18.7 · T 0.3: 15.8 ± 0.8 · T 0.7: 12.2 ± 0.4 · T 1.0: 10.0 ± 0.2 (6% unparseable) · T 1.5: 4.6 ± 0.5 (50% unparseable) · T 1 + top-p 0.9: 10.6 ± 0.7 · 5 samples T 0.7 + vote: 12.9 | scoring (20.1) |
+| other models | *not run yet* | – |
+
+Final setting `prompt_best`: Qwen 0.5B, minimal instruction, the 40 most similar training tweets as chat turns (most
+similar last), letters scored. It is deterministic (the seed picks nothing), so one run. **Test 11.4 [10.1, 12.8]**,
+Instagram 8.2, YouTube 8.5 (`results/step3/table.md`). 147 s per 1k tweets on a T4 (1,552 prompt tokens per tweet) vs.
+16 s for 0-shot and 23 s for LoRA.
+
+**Answers:**
+- *LLM:* Qwen2.5-0.5B-Instruct: the course model and our LoRA base, so prompting vs. LoRA compares two ways of adapting
+  one model; small enough to try ~70 prompt settings on a free T4. *(other families: not run yet)*
+- *Framing:* multiple choice A–T, answered by scoring the 20 letters: never unparseable, no sampling, one forward pass.
+  Generating and parsing the same prompt gives about the same 0-shot score (1.2 vs. 1.3) but 8.8% unusable answers.
+  With the best prompt, greedy generation still loses 1.4 points to scoring (18.7 vs. 20.1).
+- *Instruction:* barely matters at 0-shot: all four wordings stay near chance (0.7–2.5; always-❤ = 1.8). The 0.5B model
+  mostly answers the same letter whatever the wording.
+- *Number of examples:* balanced random examples don't help at any k (1.4–2.8 for k = 1–40, within the seed spread).
+- *Choice:* the big effect. Retrieving the 40 most similar training tweets: 2.8 → 12.3 (seed sd 3.1 for random order).
+  The model mostly copies the emoji of near-identical tweets rather than learning the task from examples.
+- *Order:* matters once the examples are relevant: most similar last 14.1 > random 12.3 ± 3.1 > grouped by emoji 8.6
+  (grouping puts a block of one emoji right before the question). *Style:* examples as chat turns instead of one long
+  system prompt: 14.1 → 20.1, the biggest single gain after choice.
+- *Sampling:* hurts monotonically with temperature (greedy 18.7 → T 1.5: 4.6, half the answers unparseable); a 5-sample
+  vote (12.9) recovers little. For a one-token answer, scoring the options is strictly better than sampling.
+- *Dev overestimates test (20.1 → 11.4).* Part winner's curse (best of ~70 settings), part leakage: 4.4% of dev tweets
+  are exact copies of training tweets and 5.3% near-copies (TF-IDF similarity > 0.9), vs. 0.1% / 0.9% in test.
+  Retrieval finds them and copies their emoji: 75% correct on those 53 dev tweets. Without them the best prompt scores
+  15.1 on dev. Lesson: when prompting by retrieval, deduplicate the dev set against the retrieval pool.
+- *vs. the others (test):* best prompt +10.1 over 0-shot [+8.8, +11.5]; tied with LoRA on 10k tweets (LoRA +0.9
+  [−0.7, +2.3]); far behind LoRA on 45k (−11.7) and below P1 (19.2) and P2 (21.6). No training, but 9× the inference cost of 0-shot.
 
 ### Step 2: LoRA fine-tuning (us)
 
@@ -377,6 +400,10 @@ C.save_preds(OUT, "fewshot_k5_s0__dev", ids, y, probs)
 - **P1/P2 numbers differ slightly from Projects 1/2:** single retrained models vs. the ensembles we reported then.
 
 - `common.macro_f1` averaged over every label in gold or predictions, so an unparseable answer (−1) became a 21st class with F1 = 0 and lowered every generation score. Fixed in the step-1 PR (scoring results never had −1, so they are unchanged).
+- Step 1's emoji/name scoring ran out of GPU memory on the T4 (log-softmax over the whole sequence × 150k vocabulary);
+  fixed, but those 4 framing runs are still to be redone.
+- The dev subset shares exact / near-duplicate tweets with the training set (4.4% / 5.3%, test: 0.1% / 0.9%). It barely
+  matters for LoRA, but retrieval-based prompting copies their labels, so step 1's dev score (20.1) overstates test (11.4).
 - `common.parse_letter` reads only the first character ("I think it's (E)" → I); step 1 uses a stricter parser (`p3/prompting/labels.py`).
 - 4b's paraphrases come from one model (Qwen2.5-3B), not checked against a second paraphraser *(unless we do it)*.
 
@@ -387,8 +414,8 @@ Fill in the short answers once the results are in. Each of us should be able to 
 | Question | Short answer |
 |---|---|
 | Which LLM and why? | Qwen2.5-0.5B-Instruct: the course model, fits a free T4 for both prompting and LoRA, and using the same model for both makes the comparison about the adaptation method only. *(+ step-1 `models` result)* |
-| How did you turn classification into a prompt? Why that way? | Multiple choice A–T with emoji + name per option; predict the most likely of the 20 letter tokens (scoring): no invalid answers, no sampling, one forward pass. Compared with generating + parsing and with emoji/name answers in step 1. *(numbers)* |
-| What did the instruction / examples / sampling change? | *(fill in from results/step1/step1_summary.md; compare each effect with the seed spread)* |
+| How did you turn classification into a prompt? Why that way? | Multiple choice A–T with emoji + name per option; predict the most likely of the 20 letter tokens (scoring): no invalid answers, no sampling, one forward pass, and the same format LoRA is trained on. Generating + parsing the same prompt: 8.8% unusable answers at 0-shot, and 1.4 points lower than scoring with the best prompt. |
+| What did the instruction / examples / sampling change? | Instruction: ~nothing (all near chance). Balanced random examples: nothing at any k. *Similar* examples: 2.8 → 12.3; most similar last 14.1; as chat turns 20.1 (dev). Sampling only hurts (greedy 18.7 → T 1.5: 4.6). Dev 20.1 is inflated by near-duplicates of train tweets in dev; test 11.4. |
 | What is LoRA, intuitively? Why does it save memory? | Freeze the model; for chosen weight matrices learn a small update W + B·A of rank r. Only A and B (8.8M of 494M numbers, 1.8%) get gradients and Adam states, so it fits a 16 GB T4 and adapters are a few MB. |
 | What does the LoRA rank do? What did you pick and why? | Rank = width of the update = capacity. Rank 4 → 16 alone changed nothing; rank 16 on attention **and** MLP was best on dev (11.2 vs ~5). Picked that; then more data (45k) mattered far more than rank. |
 | What did fine-tuning cost vs. prompting, and was it worth it? | 41 min T4 training, 8.8M parameters, 10 GB GPU memory; 0-shot costs nothing but scores 1.3. LoRA: 23.1. *(add Pravallika's best prompt)* |

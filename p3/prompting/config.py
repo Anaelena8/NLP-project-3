@@ -50,8 +50,10 @@ class PromptConfig:
 
     @property
     def stochastic(self) -> bool:
-        """Does the seed change anything? (0-shot scoring / greedy runs are deterministic)."""
-        return self.k > 0 or (self.mode == "generate" and self.do_sample)
+        """Does the seed change anything? 0-shot scoring / greedy runs are deterministic, and so are the most
+        similar demos in similarity order (the seed picks or shuffles nothing)."""
+        demos_random = self.k > 0 and not (self.choice == "similar" and self.order == "similar_last")
+        return demos_random or (self.mode == "generate" and self.do_sample)
 
     @property
     def system(self) -> str:

@@ -1,0 +1,17 @@
+{
+  "model": "qwen-0.5b",
+  "mode": "score",
+  "label_format": "letter",
+  "instruction": "minimal",
+  "k": 40,
+  "choice": "similar",
+  "order": "similar_last",
+  "style": "chat",
+  "seed": 0,
+  "do_sample": false,
+  "temperature": 1.0,
+  "top_p": 1.0,
+  "n_samples": 1,
+  "max_new_tokens": 10,
+  "score_norm": "sum"
+}

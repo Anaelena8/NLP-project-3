@@ -105,6 +105,41 @@
    "trainable": null,
    "hardware": "Tesla T4"
   },
+  "prompt_best": {
+   "label": "Qwen 0.5B, best prompt (step 1)",
+   "seeds": 1,
+   "ood_instagram": {
+    "f1_mean": 0.08233458388838677,
+    "f1_sd": null,
+    "ci95_seed0": [
+     0.04437588265137106,
+     0.11256722377050331
+    ],
+    "accuracy_mean": 0.154
+   },
+   "ood_youtube": {
+    "f1_mean": 0.08519383711549877,
+    "f1_sd": null,
+    "ci95_seed0": [
+     0.06569190068851,
+     0.12094187953367608
+    ],
+    "accuracy_mean": 0.47
+   },
+   "test": {
+    "f1_mean": 0.11417175688175651,
+    "f1_sd": null,
+    "ci95_seed0": [
+     0.10058461977593126,
+     0.12757630245800597
+    ],
+    "accuracy_mean": 0.233
+   },
+   "train_min": null,
+   "infer_s_per_1k": 147.0,
+   "trainable": null,
+   "hardware": "Tesla T4"
+  },
   "lora_r16_attn_mlp": {
    "label": "Qwen + LoRA, 10k tweets",
    "seeds": 3,
@@ -320,6 +355,78 @@
     -0.013026516024387678
    ],
    "p_a_better": 0.0
+  },
+  "prompt_best vs base_0shot (test)": {
+   "diff": 0.10143043958859431,
+   "ci95": [
+    0.08755628239742574,
+    0.11515602701754654
+   ],
+   "p_a_better": 1.0
+  },
+  "prompt_best vs base_0shot (ood_instagram)": {
+   "diff": 0.06751755838263554,
+   "ci95": [
+    0.02993357131354339,
+    0.09911766256048683
+   ],
+   "p_a_better": 1.0
+  },
+  "prompt_best vs base_0shot (ood_youtube)": {
+   "diff": 0.07018998043341,
+   "ci95": [
+    0.04684461116458485,
+    0.10754102757426
+   ],
+   "p_a_better": 1.0
+  },
+  "lora_r16_attn_mlp vs prompt_best (test)": {
+   "diff": 0.008847590145059425,
+   "ci95": [
+    -0.006677221913878556,
+    0.02338836652629385
+   ],
+   "p_a_better": 0.865
+  },
+  "lora_r16_attn_mlp vs prompt_best (ood_instagram)": {
+   "diff": 0.006369348495505772,
+   "ci95": [
+    -0.027989551150302383,
+    0.04520182024807944
+   ],
+   "p_a_better": 0.627
+  },
+  "lora_r16_attn_mlp vs prompt_best (ood_youtube)": {
+   "diff": 0.024096241748616604,
+   "ci95": [
+    -0.009382419548165396,
+    0.06507916547434128
+   ],
+   "p_a_better": 0.921
+  },
+  "lora_r16_attn_mlp_full vs prompt_best (test)": {
+   "diff": 0.1167349755631703,
+   "ci95": [
+    0.09802906383064172,
+    0.1351415180479289
+   ],
+   "p_a_better": 1.0
+  },
+  "lora_r16_attn_mlp_full vs prompt_best (ood_instagram)": {
+   "diff": 0.06466648908017586,
+   "ci95": [
+    0.027651538118082075,
+    0.10688908559843781
+   ],
+   "p_a_better": 1.0
+  },
+  "lora_r16_attn_mlp_full vs prompt_best (ood_youtube)": {
+   "diff": 0.059359831169377264,
+   "ci95": [
+    0.023847428278629578,
+    0.11221485857613017
+   ],
+   "p_a_better": 0.999
   }
  }
 }

@@ -164,7 +164,9 @@ def main():
     pairs = {}
     for a, b in [("lora_r16_attn_mlp", "base_0shot"), ("lora_r16_attn_mlp_full", "lora_r16_attn_mlp"),
                  ("lora_r16_attn_mlp_full", "p2_gru"), ("lora_r16_attn_mlp_full", "p1_bow"),
-                 ("lora_r16_attn_mlp", "p1_bow"), ("p2_gru", "p1_bow")]:
+                 ("lora_r16_attn_mlp", "p1_bow"), ("p2_gru", "p1_bow"),
+                 ("prompt_best", "base_0shot"), ("lora_r16_attn_mlp", "prompt_best"),
+                 ("lora_r16_attn_mlp_full", "prompt_best")]:
         for cond in CONDS:
             if all(cond in preds.get(g, {}) for g in (a, b)):
                 pairs[f"{a} vs {b} ({cond})"] = paired(preds, a, b, cond)

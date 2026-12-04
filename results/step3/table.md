@@ -3,6 +3,7 @@
 | P1 bag-of-words + bigrams | 1 | 19.2 | [17.3, 20.9] | 13.2 | 8.5 | -6.0 / -10.6 | – | 0.2 | – | M4 laptop CPU |
 | P2 GRU, GloVe | 3 | 21.6 ± 0.6 | [20.2, 23.7] | 12.3 ± 2.1 | 4.9 ± 0.3 | -9.2 / -16.6 | – | 1.7 | – | M4 laptop CPU |
 | Qwen 0.5B, 0-shot | 1 | 1.3 | [0.9, 1.7] | 1.5 | 1.5 | +0.2 / +0.2 | – | – | 16.0 | Tesla T4 |
+| Qwen 0.5B, best prompt (step 1) | 1 | 11.4 | [10.1, 12.8] | 8.2 | 8.5 | -3.2 / -2.9 | – | – | 147.0 | Tesla T4 |
 | Qwen + LoRA, 10k tweets | 3 | 11.9 ± 1.5 | [11.0, 13.4] | 7.7 ± 2.0 | 9.9 ± 0.9 | -4.2 / -2.0 | 8.8M | 9.2 | 23.5 | Tesla T4 |
 | Qwen + LoRA, 45k tweets | 1 | 23.1 | [21.4, 24.7] | 14.7 | 14.5 | -8.4 / -8.6 | 8.8M | 41.0 | 23.0 | Tesla T4 |
 
@@ -26,3 +27,12 @@ Paired bootstrap, seed-0 runs, macro-F1 difference (A − B) in points:
 - p2_gru vs p1_bow (test): +2.9 [+0.6, +5.1], P(A better) = 1.00
 - p2_gru vs p1_bow (ood_instagram): +1.4 [-2.9, +5.9], P(A better) = 0.76
 - p2_gru vs p1_bow (ood_youtube): -3.7 [-6.3, -1.3], P(A better) = 0.00
+- prompt_best vs base_0shot (test): +10.1 [+8.8, +11.5], P(A better) = 1.00
+- prompt_best vs base_0shot (ood_instagram): +6.8 [+3.0, +9.9], P(A better) = 1.00
+- prompt_best vs base_0shot (ood_youtube): +7.0 [+4.7, +10.8], P(A better) = 1.00
+- lora_r16_attn_mlp vs prompt_best (test): +0.9 [-0.7, +2.3], P(A better) = 0.86
+- lora_r16_attn_mlp vs prompt_best (ood_instagram): +0.6 [-2.8, +4.5], P(A better) = 0.63
+- lora_r16_attn_mlp vs prompt_best (ood_youtube): +2.4 [-0.9, +6.5], P(A better) = 0.92
+- lora_r16_attn_mlp_full vs prompt_best (test): +11.7 [+9.8, +13.5], P(A better) = 1.00
+- lora_r16_attn_mlp_full vs prompt_best (ood_instagram): +6.5 [+2.8, +10.7], P(A better) = 1.00
+- lora_r16_attn_mlp_full vs prompt_best (ood_youtube): +5.9 [+2.4, +11.2], P(A better) = 1.00
