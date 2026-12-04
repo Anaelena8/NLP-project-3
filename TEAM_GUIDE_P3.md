@@ -92,6 +92,7 @@ where possible, so every robustness result covers every model.
 | `colab/step4bc_robustness.ipynb` | Runs 4b + 4c on a Colab T4 (after step 1) | Pravallika |
 | `p3/ood_baselines.py --sets ... --out ...` | P1/P2 on any data/*.jsonl set (added `--sets`/`--out` for 4b/4c) | us |
 | `p3/compare.py` | Step 3: table, paired bootstrap, figures → `results/step3/`; picks up every `results/*/preds/*.npz` (put step 1 results in `results/step1/`) | us |
+| `slides/slides_2-4a.html` → `.pdf` | Our slides (2 LoRA, 3 comparison, 4a domain shift) in the P2 slide design; figures from `p3/make_slide_figs.py` + `p3/compare.py`. Re-print: Chrome `--headless --print-to-pdf` (command at the top of the HTML) | us |
 
 ---
 
