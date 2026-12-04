@@ -34,12 +34,12 @@ answer that, so it matters as much as the F1 numbers.
 | # | Item from the course notebook | Owner | Status |
 |---|---|---|---|
 | 0 | Shared setup (section 3): model, test subset, label format, `predict()` + `evaluate()` | **together** | ✅ code in `p3/common.py` (Pravallika: check section 3) |
-| 1 | 0-shot and few-shot prompting: instruction, number/order/choice of examples, sampling parameters, optionally a 2nd model family | Pravallika | ⏳ |
+| 1 | 0-shot and few-shot prompting: instruction, number/order/choice of examples, sampling parameters, optionally a 2nd model family | Pravallika | ⏳ code ready (`p3/prompting/`, `colab/step1_prompting.ipynb`), to run on Colab |
 | 2 | LoRA fine-tuning: why LoRA, hyperparameters, resource cost vs. F1 | **us** | ✅ |
 | 3 | Comparisons: one results table + figures (P1, P2, prompting, LoRA) with uncertainty and resource cost | **us** (Pravallika sends her numbers in the shared format) | ✅ without prompting; re-run `p3/compare.py` once step 1 results are in `results/step1/` |
 | 4a | Domain shift: find or build out-of-domain data, run all models | **us** | ✅ (prompting systems: score them on `data/ood_*.jsonl` too) |
-| 4b | Paraphrase robustness: build paraphrases, check their quality, run all models | Pravallika | ⏳ |
-| 4c | Our own stress test (e.g. typos, strip hashtags/mentions, adversarial words) | Pravallika | ⏳ |
+| 4b | Paraphrase robustness: build paraphrases, check their quality, run all models | Pravallika | ⏳ code ready (`p3/paraphrase_build.py`, `p3/robustness*.py`, `colab/step4bc_robustness.ipynb`); P1/P2 need one run on Ana-Elena's laptop |
+| 4c | Our own stress test (e.g. typos, strip hashtags/mentions, adversarial words) | Pravallika | ⏳ sets built (`data/stress_*.jsonl`), scoring in the same notebook as 4b |
 | 5 | Ideas to improve robustness + rationale for one | **together** | ⏳ |
 | ★ | Extra mile (optional): test one idea from 5 (e.g. chain-of-thought, selective prediction) | whoever has time | — |
 | | Write-up / slides | both, each for own parts | ⏳ |
@@ -77,14 +77,20 @@ where possible, so every robustness result covers every model.
 |---|---|---|
 | `p3/common.py` | Shared: data (same leak removal as P1/P2), fixed subsets, prompt, model loading, `score`, metrics, saving | together |
 | `data/splits.json` | The fixed dev (1k) and test (2k) subset indices | together |
-| *(Pravallika: add)* | prompting experiments (step 1) | Pravallika |
+| `p3/prompting/` | Step 1: prompt variants (`prompts.py`), label formats + parser (`labels.py`), scoring / generation (`llm.py`), one run (`run.py`), the experiments in order (`sweep.py`), tables + figures (`analyze.py`). Built on `common.py`: the default setting reproduces `base_0shot`. Details: `docs/step1_prompting.md` | Pravallika |
+| `colab/step1_prompting.ipynb` | Runs all of step 1 on a free Colab T4: smoke test, 8 experiments on dev, final setting (`prompt_best`) on test + OOD, 3 seeds | Pravallika |
+| `tests/` | Offline tests of steps 1, 4b, 4c (tiny random model, CPU, ~2 min): `pip install pytest tokenizers && python -m pytest tests -q` | Pravallika |
 | `p3/lora.py` | LoRA training (one run per call, resumable) + scoring; `--r 0` = base model 0-shot | us |
 | `colab/step2_lora.ipynb` | Runs steps 2 and 4a (LLM part) on a free Colab T4: base 0-shot, 4-setting sweep, best × 3 seeds, best on 45k, OOD scoring | us |
 | `p3/ood_build.py` | Builds the OOD sets `data/ood_instagram.jsonl`, `data/ood_youtube.jsonl` (4a) | us |
 | `p3/ood.py` | Scores base model + LoRA adapters on the OOD sets (Colab) | us |
 | `p3/ood_baselines.py` | Retrains P1 (BoW) and P2 (GRU, 3 seeds) on the full train set, scores test subset + OOD sets (laptop CPU, ~6 min) | us |
-| | paraphrase generation + eval (4b) | Pravallika |
-| | stress test (4c) | Pravallika |
+| `p3/paraphrase_build.py` | 4b: 400 test tweets (20 per emoji) × 3 LLM paraphrases, automatic quality filter, 60-pair hand-check sheet → `data/para_test.jsonl`, `data/para_handcheck.csv` | Pravallika |
+| `p3/stress_build.py`, `data/stress_*.jsonl` | 4c: the 2k test tweets without the "@ Place" check-in / without hashtags / without the `#` only / without both / with typos | Pravallika |
+| `p3/robustness.py` | 4b + 4c: scores base 0-shot, best prompt and LoRA on the original, paraphrased and perturbed tweets | Pravallika |
+| `p3/robustness_report.py` | 4b + 4c: F1 change (paired bootstrap), prediction consistency, cue-emoji F1, figure → `results/step4bc/` | Pravallika |
+| `colab/step4bc_robustness.ipynb` | Runs 4b + 4c on a Colab T4 (after step 1) | Pravallika |
+| `p3/ood_baselines.py --sets ... --out ...` | P1/P2 on any data/*.jsonl set (added `--sets`/`--out` for 4b/4c) | us |
 | `p3/compare.py` | Step 3: table, paired bootstrap, figures → `results/step3/`; picks up every `results/*/preds/*.npz` (put step 1 results in `results/step1/`) | us |
 | `slides/slides_2-4a.html` → `.pdf` | Our slides (2 LoRA, 3 comparison, 4a domain shift) in the P2 slide design; figures from `p3/make_slide_figs.py` + `p3/compare.py`. Re-print: Chrome `--headless --print-to-pdf` (command at the top of the HTML) | us |
 
@@ -108,9 +114,25 @@ where possible, so every robustness result covers every model.
 - Sampling: greedy vs. temperature sampling; compare with scoring the 20 labels directly (no sampling at all).
 - Report how often the output can't be parsed.
 
-**Did:** *(fill in: table of settings × macro-F1 ± CI)*
+**Did:** `p3/prompting/` + `colab/step1_prompting.ipynb` (design and reasons: `docs/step1_prompting.md`). The starting
+point is the shared setup (= `base_0shot`, 1.3 macro-F1 on test). Eight experiments on the 1k dev subset, each changing
+one thing and carrying the winner forward: framing (letter / emoji / name answers × scoring the 20 answers / generating),
+instruction (4 wordings), k = 0–40 demos, demo choice (random / balanced / similar tweets via TF-IDF), order, inline vs.
+chat-turn demos, sampling (greedy, T 0.3–1.5, top-p, 5-sample vote), other model families (SmolLM2-360M, Llama-3.2-1B,
+Qwen2.5-1.5B). 3 seeds wherever the seed matters. Final setting `prompt_best` scored once on test + both OOD sets.
+Tables: `results/step1/step1_summary.md`. *(fill in the key numbers after the Colab run)*
 
-**Answers:** *(fill in)*
+**Answers** *(draft; check every claim against the numbers before the oral)*:
+- *LLM:* Qwen2.5-0.5B-Instruct, the course model and our LoRA base, so prompting vs. LoRA compares two ways of adapting
+  one model; small enough to try ~70 prompt settings on a free T4. *(other families: fill in whether any prompts better)*
+- *Framing:* main framing = multiple choice A–T, answered by scoring the 20 letters (never unparseable, no sampling).
+  Generating and parsing tells us how much error is format-following: *(unparseable rate X% for generate)*. Emoji/name
+  answers avoid the letter↔emoji mapping that small models struggle with: *(better / worse by X)*.
+- *Instruction:* *(fill in: spread between the 4 wordings vs. the seed spread)*.
+- *Examples:* *(fill in: F1 vs. k curve; balanced vs. random vs. similar; whether order moves the score more than the
+  seed spread does)*. Expectation: similar demos help most for topical emojis (🎄, 🇺🇸, 📷 check-ins).
+- *Sampling:* *(fill in)*. Expectation: sampling only adds noise for a 1-token answer; a 5-sample vote recovers part of it.
+- Base 0-shot is near chance (1.3 vs. 1.8 for always-❤): the 0.5B model mostly answers the same letter.
 
 ### Step 2: LoRA fine-tuning (us)
 
@@ -260,7 +282,21 @@ Paired, LoRA-45k vs. P2 GRU: Instagram +0.1 [−3.7, +4.0] (tie), **YouTube +9.6
 - Check quality: hand-check a sample (meaning kept? emoji still fits?), and/or an automatic similarity score.
 - Report the F1 change and the **consistency**: how often each system's prediction stays the same across paraphrases.
 
-**Did:** *(fill in)*
+**Did:** `p3/paraphrase_build.py`: 400 tweets of the test subset (20 per emoji, so every emoji weighs the same, as in
+macro-F1) × 3 paraphrases by Qwen2.5-3B-Instruct (sampling T 0.9, top-p 0.95; told to keep meaning, tone, names, places
+and `@user`, and to add no emoji). DIPPER (the tutorial's paraphraser, 11B) does not fit a free T4.
+Quality, automatic: sentence-embedding similarity (MiniLM) to the original, share of words kept (did it actually
+rephrase?), length ratio, flags for identical / emoji added (stripped: it would leak the label) / refusals; kept =
+similarity ≥ 0.70, not identical, length ×0.5–2. Quality, by hand: 60 random pairs in `data/para_handcheck.csv`
+(meaning kept / emoji still fits / fluent). Evaluation (`p3/robustness_report.py`): each paraphrase is paired with the
+same system's prediction on its original tweet: F1 change with a paired bootstrap CI, **consistency** (prediction
+unchanged; doesn't need the gold label) and the share of tweets where all paraphrases agree.
+*(fill in: kept %, hand-check %, the table from results/step4bc/report.md)*
+
+**Things to say about the method:** the paraphraser is a bigger Qwen, so its wording may be "familiar" to our Qwen
+classifiers (a possible bias in their favour; `--model` can swap in another family). Paraphrasing a tweet can also
+change which emoji fits (a rewritten joke may lose its 😂): that is what the hand check's "emoji still fits" measures,
+and it bounds how much of an F1 drop is the model's fault.
 
 #### 4c. Our own stress test (Pravallika)
 
@@ -269,7 +305,20 @@ Paired, LoRA-45k vs. P2 GRU: Instagram +0.1 [−3.7, +4.0] (tie), **YouTube +9.6
 **Options:** character noise / typos; removing hashtags or @mentions (do the models rely on them?); swapping a key
 word for a synonym; adding a distracting phrase (adversarial). Pick one, and explain why it's realistic for tweets.
 
-**Did:** *(fill in)*
+**Our pick: surface cues.** Half of our test tweets end in an Instagram-style location check-in ("… @ Golden Gate
+Bridge", 52%) and 44% have hashtags. P2's error analysis showed the "@ Place" ending is a strong cue for 📷/📸, and
+hashtags often name the topic outright (#christmas → 🎄). Question: do the models understand the tweet, or lean on these
+platform conventions? It's realistic: cross-posted text loses the check-in, other platforms don't use hashtags.
+
+**Did:** `p3/stress_build.py` → 5 copies of the 2k test subset, paired row by row with the originals:
+no "@ Place" (1,031 tweets changed, 36 become empty), `#` removed but words kept (879 changed: format only, a control),
+hashtags removed (879), both removed (1,548 changed, 75 empty), and typos in ~10% of words (1,035 changed: noise that
+removes no information on purpose, a second control). Scored like 4b: F1 change, consistency (all tweets and changed
+tweets only), and the F1 change of the cue emojis 📷 📸 🎄 🇺🇸. *(fill in from results/step4bc/report.md)*
+
+**What to look for:** if a model drops a lot on "no hashtags" but not on "`#` removed, words kept", it used the topic
+words, not the `#` format; a drop concentrated on 📷/📸 under "no '@ Place'" means it learned the check-in shortcut. P1
+(bag of words) should be hit hardest by typos (unknown tokens); the LLMs' subword tokens should cope better.
 
 ### Step 5: ideas to improve (together)
 
@@ -294,6 +343,8 @@ All GPU work runs on **Google Colab** (free T4 GPU), so our laptops stay usable.
 
 - **Step 2 (LoRA):** open https://colab.research.google.com/github/Anaelena8/NLP-project-3/blob/main/colab/step2_lora.ipynb →
   *Runtime → Change runtime type → T4 GPU* → *Run all*. Downloads `results.zip` at the end.
+- **Step 1 (prompting):** same as step 2 with https://colab.research.google.com/github/Anaelena8/NLP-project-3/blob/main/colab/step1_prompting.ipynb → *Run all*. Downloads `step1_results.zip`: unzip into `results/step1/` and commit.
+- **Steps 4b + 4c:** `colab/step4bc_robustness.ipynb` → *Run all* (after step 1). Downloads `step4bc_results.zip`: unzip at the repo root and commit. P1/P2 on the same sets (laptop): `../nlp1-project2/.venv/bin/python p3/ood_baselines.py --sets "stress_*.jsonl" "para_*.jsonl" --out results/step4bc`, then `python p3/robustness_report.py --pred_dirs results/step4bc`.
 - **Your own notebook (e.g. prompting):** start with the first two cells of `colab/step2_lora.ipynb` (clone repo, install, mount Drive), then:
 
 ```python
@@ -326,24 +377,28 @@ C.save_preds(OUT, "fewshot_k5_s0__dev", ids, y, probs)
   (re-run the cell, tick all permissions), and the browser blocked a second automatic download.
 - **P1/P2 numbers differ slightly from Projects 1/2:** single retrained models vs. the ensembles we reported then.
 
+- `common.macro_f1` averaged over every label in gold or predictions, so an unparseable answer (−1) became a 21st class with F1 = 0 and lowered every generation score. Fixed in the step-1 PR (scoring results never had −1, so they are unchanged).
+- `common.parse_letter` reads only the first character ("I think it's (E)" → I); step 1 uses a stricter parser (`p3/prompting/labels.py`).
+- 4b's paraphrases come from one model (Qwen2.5-3B), not checked against a second paraphraser *(unless we do it)*.
+
 ## 8. Oral exam: likely questions
 
 Fill in the short answers once the results are in. Each of us should be able to answer **all** of these.
 
 | Question | Short answer |
 |---|---|
-| Which LLM and why? | |
-| How did you turn classification into a prompt? Why that way? | |
-| What did the instruction / examples / sampling change? | |
+| Which LLM and why? | Qwen2.5-0.5B-Instruct: the course model, fits a free T4 for both prompting and LoRA, and using the same model for both makes the comparison about the adaptation method only. *(+ step-1 `models` result)* |
+| How did you turn classification into a prompt? Why that way? | Multiple choice A–T with emoji + name per option; predict the most likely of the 20 letter tokens (scoring): no invalid answers, no sampling, one forward pass. Compared with generating + parsing and with emoji/name answers in step 1. *(numbers)* |
+| What did the instruction / examples / sampling change? | *(fill in from results/step1/step1_summary.md; compare each effect with the seed spread)* |
 | What is LoRA, intuitively? Why does it save memory? | Freeze the model; for chosen weight matrices learn a small update W + B·A of rank r. Only A and B (8.8M of 494M numbers, 1.8%) get gradients and Adam states, so it fits a 16 GB T4 and adapters are a few MB. |
 | What does the LoRA rank do? What did you pick and why? | Rank = width of the update = capacity. Rank 4 → 16 alone changed nothing; rank 16 on attention **and** MLP was best on dev (11.2 vs ~5). Picked that; then more data (45k) mattered far more than rank. |
 | What did fine-tuning cost vs. prompting, and was it worth it? | 41 min T4 training, 8.8M parameters, 10 GB GPU memory; 0-shot costs nothing but scores 1.3. LoRA: 23.1. *(add Pravallika's best prompt)* |
 | How did you handle experimental uncertainty? | 3 seeds (sd), 95% bootstrap CIs over tweets, paired bootstrap for A vs. B on the same tweets; tuning only on dev, test used once. |
 | Is the LLM better than P1 / P2? By how much, at what cost? | Better than P1 (+3.9), tied with P2 GRU (+1.0, CI [−1.0, +3.0]) on tweets, much higher accuracy (37.6 vs 23%). Costs ~25× the training time, on a GPU, and much slower inference (23 s per 1k tweets on a T4). |
 | Where did the OOD data come from? How good is it? | Instagram captions (near shift) and YouTube comments (far shift), labelled like TweetEval (single emoji removed = label), 500 each. Noisy distant labels, YouTube skewed to 😂/❤ and partly non-English; small sets → wide CIs. |
-| How did you make the paraphrases? Did you check them? | |
-| Which models were most / least consistent across paraphrases? | |
-| Why that stress test? What did it show? | |
+| How did you make the paraphrases? Did you check them? | Qwen2.5-3B-Instruct, 3 sampled rewrites of 400 test tweets (20 per emoji). Automatic: embedding similarity, words kept, length, emoji leak → filter. By hand: 60 pairs (meaning kept, emoji still fits, fluent). *(kept %, hand-check %)* |
+| Which models were most / least consistent across paraphrases? | *(fill in: consistency column of results/step4bc/report.md)* |
+| Why that stress test? What did it show? | Surface cues: half the tweets end in "@ Place", 44% have hashtags, and P2 showed the check-in is a 📷/📸 shortcut. Removing them tests understanding vs. shortcuts; `#`-only removal and typos are controls. *(fill in)* |
 | What would you do to make the models more robust? Why should it work? | |
 | What do LLMs do here that P1/P2 couldn't? | Stay robust far from the training domain: on YouTube LoRA drops 37% vs. 77% for the GRU (+9.6 points, [+6.7, +15.4]). In domain it only ties the GRU. |
 
@@ -354,4 +409,5 @@ Fill in the short answers once the results are in. Each of us should be able to 
 | This guide (plan + split, write-up of steps 2, 3, 4a) | Claude Code | *(fill in)* |
 | Code: `p3/common.py`, `lora.py`, `ood_build.py`, `ood.py`, `ood_baselines.py`, `compare.py`, Colab notebook | Claude Code | *(fill in)* |
 | Choice of OOD sources and labelling rule; cutting the sweep to fit Colab time | Claude Code, decided together | *(fill in)* |
+| Step 1 code (`p3/prompting/`), 4b/4c code, notebooks, tests, draft answers in this guide | Claude Code | *(Pravallika: what you checked/changed, e.g. read the prompts, checked raw outputs, filled the hand-check sheet)* |
 | *(fill in)* | | |
