@@ -79,11 +79,13 @@ where possible, so every robustness result covers every model.
 | `data/splits.json` | The fixed dev (1k) and test (2k) subset indices | together |
 | *(Pravallika: add)* | prompting experiments (step 1) | Pravallika |
 | `p3/lora.py` | LoRA training (one run per call, resumable) + scoring; `--r 0` = base model 0-shot | us |
-| `colab/step2_lora.ipynb` | Runs all of step 2 on a free Colab T4: base 0-shot, 4-setting sweep, best × 3 seeds | us |
-| | domain-shift data + eval (4a) | us |
+| `colab/step2_lora.ipynb` | Runs steps 2 and 4a (LLM part) on a free Colab T4: base 0-shot, 4-setting sweep, best × 3 seeds, best on 45k, OOD scoring | us |
+| `p3/ood_build.py` | Builds the OOD sets `data/ood_instagram.jsonl`, `data/ood_youtube.jsonl` (4a) | us |
+| `p3/ood.py` | Scores base model + LoRA adapters on the OOD sets (Colab) | us |
+| `p3/ood_baselines.py` | Retrains P1 (BoW) and P2 (GRU, 3 seeds) on the full train set, scores test subset + OOD sets (laptop CPU, ~6 min) | us |
 | | paraphrase generation + eval (4b) | Pravallika |
 | | stress test (4c) | Pravallika |
-| | comparison table + figures (step 3) | us |
+| `p3/compare.py` | Step 3: table, paired bootstrap, figures → `results/step3/`; picks up every `results/*/preds/*.npz` (put step 1 results in `results/step1/`) | us |
 
 ---
 
