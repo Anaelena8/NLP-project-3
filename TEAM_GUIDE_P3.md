@@ -36,13 +36,13 @@ answer that, so it matters as much as the F1 numbers.
 | 0 | Shared setup (section 3): model, test subset, label format, `predict()` + `evaluate()` | **together** | ✅ code in `p3/common.py` (Pravallika: check section 3) |
 | 1 | 0-shot and few-shot prompting: instruction, number/order/choice of examples, sampling parameters, optionally a 2nd model family | Pravallika | ✅ results in `results/step1/` (framing emoji/name runs and other model families still to run) |
 | 2 | LoRA fine-tuning: why LoRA, hyperparameters, resource cost vs. F1 | **us** | ✅ |
-| 3 | Comparisons: one results table + figures (P1, P2, prompting, LoRA) with uncertainty and resource cost | **us** (Pravallika sends her numbers in the shared format) | ✅ without prompting; re-run `p3/compare.py` once step 1 results are in `results/step1/` |
-| 4a | Domain shift: find or build out-of-domain data, run all models | **us** | ✅ (prompting systems: score them on `data/ood_*.jsonl` too) |
+| 3 | Comparisons: one results table + figures (P1, P2, prompting, LoRA) with uncertainty and resource cost | **us** (Pravallika sends her numbers in the shared format) | ✅ incl. prompting (`results/step3/table.md`) |
+| 4a | Domain shift: find or build out-of-domain data, run all models | **us** | ✅ incl. the best prompt |
 | 4b | Paraphrase robustness: build paraphrases, check their quality, run all models | Pravallika | ⏳ base + LoRA done (`results/step4bc/`); best prompt, P1/P2 and the hand check to do |
 | 4c | Our own stress test (e.g. typos, strip hashtags/mentions, adversarial words) | Pravallika | ⏳ base + LoRA done (`results/step4bc/`); best prompt and P1/P2 to do |
-| 5 | Ideas to improve robustness + rationale for one | **together** | ⏳ |
-| ★ | Extra mile (optional): test one idea from 5 (e.g. chain-of-thought, selective prediction) | whoever has time | — |
-| | Write-up / slides | both, each for own parts | ⏳ |
+| 5 | Ideas to improve robustness + rationale for one | **together** | ✅ draft by Pravallika (selective prediction, evidence in `results/step5/`); Ana-Elena: read and agree |
+| ★ | Extra mile (optional): test one idea from 5 (e.g. chain-of-thought, selective prediction) | whoever has time | ✅ partly: selective prediction and paraphrase voting tested on saved predictions (step 5) |
+| | Write-up / slides | both, each for own parts | ✅ full deck `slides/slides_P3.html` / `.pdf` (1–5); best-prompt 4b/4c numbers marked *to run* until the Colab run is back |
 
 **Why this split:** steps 1 and 2 don't depend on each other, so they run in parallel. LoRA training is the heaviest piece
 (GPU time), so the extra stress test (4c) goes to Pravallika. We do the comparison (3) because we already have the
@@ -92,6 +92,9 @@ where possible, so every robustness result covers every model.
 | `colab/step4bc_robustness.ipynb` | Runs 4b + 4c on a Colab T4 (after step 1) | Pravallika |
 | `p3/ood_baselines.py --sets ... --out ...` | P1/P2 on any data/*.jsonl set (added `--sets`/`--out` for 4b/4c) | us |
 | `p3/compare.py` | Step 3: table, paired bootstrap, figures → `results/step3/`; picks up every `results/*/preds/*.npz` (put step 1 results in `results/step1/`) | us |
+| `p3/selective.py` | Step 5 evidence from saved predictions (no GPU): abstain below a confidence threshold, flips by confidence, paraphrase vote → `results/step5/` | Pravallika |
+| `slides/slides_1-4bc-5.html` → `.pdf` | Pravallika's slides (1 prompting, 4b, 4c, 5), same design | Pravallika |
+| `slides/slides_P3.html` → `.pdf` | The full deck: title, 1, 2, 3, 4a, 4b, 4c, 5 (built from both slide files) | both |
 | `slides/slides_2-4a.html` → `.pdf` | Our slides (2 LoRA, 3 comparison, 4a domain shift) in the P2 slide design; figures from `p3/make_slide_figs.py` + `p3/compare.py`. Re-print: Chrome `--headless --print-to-pdf` (command at the top of the HTML) | us |
 
 ---
@@ -234,7 +237,7 @@ and optimizer state, faster training, tiny files to save. The bet: the change ne
 | Qwen 0.5B, 0-shot | 1.3 | [0.9, 1.7] | 2.6 | 0 | – | 16 s / 1k tweets, T4 |
 | Qwen + LoRA, 10k tweets (3 seeds) | 11.9 ± 1.5 | [11.0, 13.4] | 28.6 | 8.8M | 9.2 min, T4 | 23 s / 1k tweets, T4 |
 | **Qwen + LoRA, 45k tweets** | **23.1** | [21.4, 24.7] | **37.6** | 8.8M | 41 min, T4 | 23 s / 1k tweets, T4 |
-| *Prompting (step 1)* | *Pravallika* | | | | | |
+| Qwen 0.5B, best prompt (step 1) | 11.4 | [10.1, 12.8] | 23.3 | 0 | – (no training) | 147 s / 1k tweets, T4 |
 
 Paired differences (macro-F1 points, test): LoRA-45k − P2 GRU **+1.0 [−1.0, +3.0]**, P(better) 0.85;
 LoRA-45k − P1 **+3.9 [+1.8, +5.9]**; P2 − P1 +2.9 [+0.6, +5.1]; LoRA-10k − 0-shot +11.0 [+9.7, +12.2].
@@ -279,6 +282,7 @@ LoRA-45k − P1 **+3.9 [+1.8, +5.9]**; P2 − P1 +2.9 [+0.6, +5.1]; LoRA-10k −
 | P1 bag-of-words | 19.2 | 13.2 (−6.0) | 8.5 (−10.6) | −31% / −55% |
 | P2 GRU (3 seeds) | 21.6 | 12.3 ± 2.1 (−9.2) | 4.9 ± 0.3 (−16.6) | −43% / −77% |
 | Qwen 0-shot | 1.3 | 1.5 | 1.5 | – |
+| Qwen best prompt (step 1) | 11.4 | 8.2 (−3.2) | 8.5 (−2.9) | −28% / −25% |
 | Qwen + LoRA 10k (3 seeds) | 11.9 | 7.7 ± 2.0 (−4.2) | 9.9 ± 0.9 (−2.0) | −35% / −17% |
 | **Qwen + LoRA 45k** | **23.1** | **14.7** (−8.4) | **14.5** (−8.6) | **−36% / −37%** |
 
@@ -383,11 +387,55 @@ avoid leading users into errors. For one, a short but convincing rationale.
 **Candidates:** abstain when the model isn't confident (selective prediction); ensemble over paraphrases/prompts and
 take the majority vote; train LoRA with augmented (noisy / paraphrased) inputs; chain-of-thought prompting.
 
-**Our pick + rationale:** *(fill in)*
+**Ideas** (the brief rules out "collect training data for the attack"):
+1. **Abstain or show the top 3 when the model isn't confident** (selective prediction). Cheap: the 20 probabilities
+   are already there.
+2. **Vote over paraphrases or prompts** (test-time augmentation): predict on several rewordings and average. Targets
+   the 18% flips of 4b directly, but costs one extra model call per rewording.
+3. **Train LoRA on noisy / paraphrased / cue-stripped copies of the training tweets** (augmentation): teaches the model
+   that rewording and missing hashtags or check-ins shouldn't change the emoji. Needs a retrain (41 min for 45k).
+4. **Calibrate** (temperature scaling on dev) so the confidence means what it says; makes idea 1 easier to set.
+5. **Larger model / chain-of-thought prompting:** more robust reasoning, but much more compute, and a 0.5B model
+   reasons poorly.
+
+**Our pick: selective prediction (idea 1).** Every result above points the same way: the systems are wrong more than
+they're right (best accuracy 38%), and robustness fails are spread thinly (macro-F1 barely moves under paraphrase or cue
+removal) while individual answers flip. We can't make a 0.5B model much smarter cheaply, but we can stop it from
+*leading users into errors*, which the brief names as an acceptable goal. It needs no retraining and no extra calls.
+
+**Evidence, from saved predictions** (`p3/selective.py` → `results/step5/selective.md`, `fig_selective.png`):
+
+| Qwen + LoRA 45k, abstain on the 20% least confident **dev** tweets | Answered | Accuracy: all → answered (on the abstained tweets) | Macro-F1: all → answered |
+|---|---|---|---|
+| test | 76% | 37.6 → **43.2** (19.9) | 23.1 → 24.7 |
+| Instagram | 73% | 26.4 → **28.6** (20.6) | 14.7 → 16.2 |
+| YouTube | 86% | 62.6 → **67.1** (35.2) | 14.5 → 13.4 |
+
+| LoRA 10k (3 seeds): confidence on the original, lowest → highest quarter | Prediction flips | Accuracy |
+|---|---|---|
+| paraphrased (4b) | 34% → 17% → 13% → 5% | 6% → 6% → 13% → 41% |
+| hashtags + check-in removed (4c) | 39% → 22% → 13% → 10% | 15% → 21% → 30% → 48% |
+| typos (4c) | 22% → 8% → 4% → 2% | 14% → 21% → 31% → 47% |
+
+**Rationale:**
+- **Low confidence marks the risky answers.** The least confident quarter is almost always wrong (6–15%) *and*
+  unstable: it flips 4–11× more often than the most confident quarter. So the 4b/4c fragility is
+  concentrated where the model already "knows" it is unsure.
+- **The threshold carries over.** Set on dev, it still answers 73–86% of out-of-domain posts and still raises accuracy
+  there; the abstained tweets are the bad ones everywhere (20–35% accurate vs. 29–67% answered).
+- **Top-3 as the softer version:** LoRA's top 3 contain the right emoji for 64% of test tweets (vs. 38% for the top 1),
+  82% on YouTube. An emoji suggester that offers three options when unsure is useful even when the top 1 is wrong.
+- **What we tried that didn't work:** averaging LoRA's probabilities over the original + its paraphrases (idea 2):
+  macro-F1 10.3 → 10.4 (± 2), accuracy unchanged, for 3–4× the compute. Voting removes flips, not errors.
+- **Limits:** abstaining doesn't make the model more accurate on the tweets it must answer, and it abstains more on
+  rare emojis (YouTube macro-F1 on answered tweets drops 14.5 → 13.4: it gives up on rare classes). The threshold
+  should be set per use case (how costly is a wrong suggestion vs. none). P1/P2 and the best prompt gain similarly,
+  but they have no dev predictions, so their threshold had to come from test (optimistic; in `selective.md` only).
 
 ### Extra mile (optional)
 
-Test the step-5 idea for real. *(fill in if we do it)*
+Done in part: idea 1 and idea 2 tested on saved predictions above (no new GPU runs). Not done: augmentation (idea 3)
+and calibration (idea 4).
 
 ---
 
@@ -438,7 +486,14 @@ C.save_preds(OUT, "fewshot_k5_s0__dev", ids, y, probs)
 - The dev subset shares exact / near-duplicate tweets with the training set (4.4% / 5.3%, test: 0.1% / 0.9%). It barely
   matters for LoRA, but retrieval-based prompting copies their labels, so step 1's dev score (20.1) overstates test (11.4).
 - `common.parse_letter` reads only the first character ("I think it's (E)" → I); step 1 uses a stricter parser (`p3/prompting/labels.py`).
-- 4b's paraphrases come from one model (Qwen2.5-3B), not checked against a second paraphraser *(unless we do it)*.
+- 4b's paraphrases come from one model (Qwen2.5-3B), not checked against a second paraphraser.
+- The LoRA adapters lived on Ana-Elena's Drive, so for 4b/4c Pravallika retrained the 10k setting in her own Colab
+  (same command, seeds 0–2). It reproduced: 12.2 / 13.2 / 9.9 vs. 12.3 / 13.2 / 10.3 on the test subset. The 45k model
+  was not retrained (41 min), so 4b/4c use the 10k LoRA, not the best one.
+- The first 4b/4c Colab run skipped the best prompt: it looked for `step1_best.json` on Drive, which wasn't there.
+  Fixed (falls back to `results/step1/step1_best.json` in the repo); the best prompt is being rerun.
+- Step 1 left out the emoji/name framing reruns and a second model family (time). P1/P2 were not run on the 4b/4c sets.
+- The hand-check sheet first lost its line endings when the patch was applied (CRLF); fixed by writing it with `\n`.
 
 ## 8. Oral exam: likely questions
 
@@ -446,19 +501,19 @@ Fill in the short answers once the results are in. Each of us should be able to 
 
 | Question | Short answer |
 |---|---|
-| Which LLM and why? | Qwen2.5-0.5B-Instruct: the course model, fits a free T4 for both prompting and LoRA, and using the same model for both makes the comparison about the adaptation method only. *(+ step-1 `models` result)* |
+| Which LLM and why? | Qwen2.5-0.5B-Instruct: the course model, fits a free T4 for both prompting and LoRA, and using the same model for both makes the comparison about the adaptation method only. (We didn't get to a second model family.) |
 | How did you turn classification into a prompt? Why that way? | Multiple choice A–T with emoji + name per option; predict the most likely of the 20 letter tokens (scoring): no invalid answers, no sampling, one forward pass, and the same format LoRA is trained on. Generating + parsing the same prompt: 8.8% unusable answers at 0-shot, and 1.4 points lower than scoring with the best prompt. |
 | What did the instruction / examples / sampling change? | Instruction: ~nothing (all near chance). Balanced random examples: nothing at any k. *Similar* examples: 2.8 → 12.3; most similar last 14.1; as chat turns 20.1 (dev). Sampling only hurts (greedy 18.7 → T 1.5: 4.6). Dev 20.1 is inflated by near-duplicates of train tweets in dev; test 11.4. |
 | What is LoRA, intuitively? Why does it save memory? | Freeze the model; for chosen weight matrices learn a small update W + B·A of rank r. Only A and B (8.8M of 494M numbers, 1.8%) get gradients and Adam states, so it fits a 16 GB T4 and adapters are a few MB. |
 | What does the LoRA rank do? What did you pick and why? | Rank = width of the update = capacity. Rank 4 → 16 alone changed nothing; rank 16 on attention **and** MLP was best on dev (11.2 vs ~5). Picked that; then more data (45k) mattered far more than rank. |
-| What did fine-tuning cost vs. prompting, and was it worth it? | 41 min T4 training, 8.8M parameters, 10 GB GPU memory; 0-shot costs nothing but scores 1.3. LoRA: 23.1. *(add Pravallika's best prompt)* |
+| What did fine-tuning cost vs. prompting, and was it worth it? | 41 min T4 training, 8.8M parameters, 10 GB GPU memory; 0-shot costs nothing but scores 1.3. LoRA: 23.1. The best prompt needs no training and reaches 11.4 (= LoRA on 10k), but costs 147 s per 1k tweets (40 examples in every prompt), 6× LoRA's inference. Worth it only if you can't train. |
 | How did you handle experimental uncertainty? | 3 seeds (sd), 95% bootstrap CIs over tweets, paired bootstrap for A vs. B on the same tweets; tuning only on dev, test used once. |
 | Is the LLM better than P1 / P2? By how much, at what cost? | Better than P1 (+3.9), tied with P2 GRU (+1.0, CI [−1.0, +3.0]) on tweets, much higher accuracy (37.6 vs 23%). Costs ~25× the training time, on a GPU, and much slower inference (23 s per 1k tweets on a T4). |
 | Where did the OOD data come from? How good is it? | Instagram captions (near shift) and YouTube comments (far shift), labelled like TweetEval (single emoji removed = label), 500 each. Noisy distant labels, YouTube skewed to 😂/❤ and partly non-English; small sets → wide CIs. |
-| How did you make the paraphrases? Did you check them? | Qwen2.5-3B-Instruct, 3 sampled rewrites of 400 test tweets (20 per emoji). Automatic: embedding similarity, words kept, length, emoji leak → filter. By hand: 60 pairs (meaning kept, emoji still fits, fluent). *(kept %, hand-check %)* |
-| Which models were most / least consistent across paraphrases? | LoRA: 82% of predictions unchanged, all paraphrases agree for 71% of tweets, F1 unchanged. 0-shot: 51% / 33% (near chance, so close to noise). *(best prompt, P1/P2: to run)* |
-| Why that stress test? What did it show? | Surface cues: half the tweets end in "@ Place", 44% have hashtags, and P2 showed the check-in is a 📷/📸 shortcut. Removing them tests understanding vs. shortcuts; `#`-only removal and typos are controls. LoRA lost under 1 point with both cues gone (🇺🇸 −7, 📷 −3), nothing from typos or dropping only the `#`: it uses the words, not the platform format. *(best prompt, P1/P2: to run)* |
-| What would you do to make the models more robust? Why should it work? | |
+| How did you make the paraphrases? Did you check them? | Qwen2.5-3B-Instruct, 3 sampled rewrites of 400 test tweets (20 per emoji). Automatic: embedding similarity, words kept, length, emoji leak → filter. By hand: 60 pairs (meaning kept, emoji still fits, fluent). 81% kept by the filter (median similarity 0.83, half the words changed). Hand check: *(fill in)*. |
+| Which models were most / least consistent across paraphrases? | LoRA: 82% of predictions unchanged, all paraphrases agree for 71% of tweets, F1 unchanged. 0-shot: 51% / 33% (near chance, so close to noise). *(best prompt: to run)* |
+| Why that stress test? What did it show? | Surface cues: half the tweets end in "@ Place", 44% have hashtags, and P2 showed the check-in is a 📷/📸 shortcut. Removing them tests understanding vs. shortcuts; `#`-only removal and typos are controls. LoRA lost under 1 point with both cues gone (🇺🇸 −7, 📷 −3), nothing from typos or dropping only the `#`: it uses the words, not the platform format. *(best prompt: to run)* |
+| What would you do to make the models more robust? Why should it work? | Let the model abstain (or show its top 3) when its confidence is low. It's free (we already have the 20 probabilities), and low confidence flags exactly the risky cases: the least confident quarter of LoRA's answers flips 34% of the time under paraphrase vs. 5% for the most confident, and is mostly wrong. Abstaining on the 20% least confident dev tweets raises LoRA's test accuracy 37.6 → 43.2, and the same threshold still helps on YouTube (62.6 → 67.1). Paraphrase voting, the other idea we tested, gained nothing (+0.1). |
 | What do LLMs do here that P1/P2 couldn't? | Stay robust far from the training domain: on YouTube LoRA drops 37% vs. 77% for the GRU (+9.6 points, [+6.7, +15.4]). In domain it only ties the GRU. |
 
 ## 9. AI-use log (add to the write-up)
@@ -468,5 +523,6 @@ Fill in the short answers once the results are in. Each of us should be able to 
 | This guide (plan + split, write-up of steps 2, 3, 4a) | Claude Code | *(fill in)* |
 | Code: `p3/common.py`, `lora.py`, `ood_build.py`, `ood.py`, `ood_baselines.py`, `compare.py`, Colab notebook | Claude Code | *(fill in)* |
 | Choice of OOD sources and labelling rule; cutting the sweep to fit Colab time | Claude Code, decided together | *(fill in)* |
-| Step 1 code (`p3/prompting/`), 4b/4c code, notebooks, tests, draft answers in this guide | Claude Code | *(Pravallika: what you checked/changed, e.g. read the prompts, checked raw outputs, filled the hand-check sheet)* |
+| Step 1 code (`p3/prompting/`), 4b/4c code, notebooks, tests, draft answers in this guide | Claude Code | Offline tests (39) on a tiny model; ran everything in Colab; LoRA retrain reproduced Ana-Elena's numbers; dev/test gap traced to duplicates; hand check of 60 paraphrases *(to fill in)*. *(Pravallika: add what you read or changed yourself)* |
+| Step 5 analysis (`p3/selective.py`) and rationale; slides 1, 4b, 4c, 5 and the combined deck | Claude Code | Threshold fixed on dev, not test (only LoRA had dev predictions; others marked). *(Pravallika: check the numbers on the slides against `results/`)* |
 | *(fill in)* | | |

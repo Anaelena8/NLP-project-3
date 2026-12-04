@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>NLP1 Project 3: TweetEval emoji with an LLM</title>
+<!-- Full deck, built by slides/build_deck.py from slides_1-4bc-5.html and slides_2-4a.html. Edit those, not this file. -->
+<style>
+  @page { size: 768pt 433.2pt; margin: 0; }
+  :root { --ink: #1f2937; --rule: #c8666d; --muted: #6b7280; --box: #f2f2f0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #fff; color: var(--ink); font-family: "Times New Roman", Times, serif; }
+  .slide { position: relative; width: 1024px; height: 577.6px; overflow: hidden; page-break-after: always; break-after: page; }
+  .slide:last-child { page-break-after: auto; break-after: auto; }
+  h1 { position: absolute; left: 48px; top: 17px; font-size: 32px; font-weight: bold; letter-spacing: -0.2px; white-space: nowrap; }
+  h1 .n { margin-right: 14px; }
+  .rule { position: absolute; left: 40px; right: 38px; top: 59px; height: 3px; background: var(--rule); }
+  .left { position: absolute; left: 48px; top: 80px; width: 440px; font-size: 13.4px; line-height: 1.32; }
+  .left p { margin: 6px 0 2px; }
+  .left ul { list-style: none; margin: 0 0 0 40px; }
+  .left li { position: relative; margin: 3px 0; padding-left: 18px; }
+  .left li::before { content: "–"; position: absolute; left: 0; }
+  .right { position: absolute; left: 512px; top: 80px; width: 494px; }
+  .right img { display: block; width: 100%; }
+  .box { background: var(--box); font-family: Menlo, "DejaVu Sans Mono", monospace; font-size: 9.4px; line-height: 1.42;
+         padding: 8px 10px; white-space: pre; color: #111; }
+  .footer { position: absolute; left: 41px; top: 543px; font-size: 11.5px; color: var(--muted); }
+  b { font-weight: bold; }
+  .title h2 { position: absolute; left: 48px; top: 170px; font-size: 40px; font-weight: bold; }
+  .title .sub { position: absolute; left: 48px; top: 232px; font-size: 20px; color: var(--muted); }
+  .title .who { position: absolute; left: 48px; top: 300px; font-size: 18px; }
+  .title .rule { top: 220px; }
+</style>
+</head>
+<body>
+
+<!-- ============================== title ============================== -->
+<section class="slide title">
+  <h2>NLP1 Project 3: which emoji? Asking an LLM</h2>
+  <div class="rule"></div>
+  <div class="sub">TweetEval emoji (20 classes, macro-F1) · Qwen2.5-0.5B-Instruct: prompting and LoRA vs. Projects 1 and 2</div>
+  <div class="who">Pravallika (1 prompting, 4b paraphrases, 4c stress test) · Ana-Elena (2 LoRA, 3 comparison, 4a domain shift) · 5 together</div>
+  <div class="footer">NLP1 Project 3 · code and results: github.com/Anaelena8/NLP-project-3</div>
+</section>
+
+<!-- ============================== slide 1 ============================== -->
+<section class="slide">
+  <h1><span class="n">1</span>Prompting: the examples matter, the wording doesn't</h1>
+  <div class="rule"></div>
+  <div class="left">
+    <p>Same model and answer format as LoRA: Qwen2.5-0.5B-Instruct, multiple choice A–T, score the 20 letters</p>
+    <ul>
+      <li>scoring = one forward pass, no sampling, never unparseable; generating the same prompt: 8.8% unusable answers</li>
+      <li>one change at a time on the 1k dev tweets, keep the winner (chart)</li>
+    </ul>
+    <p>What changed the score:</p>
+    <ul>
+      <li>instruction wording: nothing, all 4 near chance (0.7–2.5; always ❤ = 1.8)</li>
+      <li>1–40 random examples: nothing (1.4–2.8, within the seed spread)</li>
+      <li>the 40 <b>most similar</b> training tweets (TF-IDF): 2.8 → 12.3; most similar last 14.1; as chat turns <b>20.1</b></li>
+      <li>sampling only hurts: greedy 18.7 → T 1.5: 4.6 (half unparseable); 5-sample vote 12.9</li>
+    </ul>
+    <p>On test (2k): best prompt <b>11.4</b> [10.1, 12.8], 0-shot 1.3</p>
+    <ul>
+      <li>dev overstates it: 4.4% of dev tweets are copies of training tweets (test 0.1%); retrieval finds them and copies the emoji; without them dev = 15.1</li>
+      <li>ties LoRA on 10k (+0.9 [−0.7, +2.3] for LoRA), far below LoRA 45k (23.1) and P1/P2</li>
+      <li>no training, but 40 examples per tweet: 147 s per 1k tweets, 6× LoRA</li>
+    </ul>
+  </div>
+  <div class="right">
+    <img src="../results/step1/slide1_prompting.png" alt="Prompting experiments on dev">
+    <div class="box" style="margin-top: 10px;">best prompt: minimal instruction, 40 most similar tweets as
+chat turns (most similar last), letters scored; deterministic
+
+test (2k tweets)          macro-F1   95% CI         acc   s / 1k
+Qwen 0-shot                  1.3     [ 0.9,  1.7]    2.6     16
+Qwen best prompt            11.4     [10.1, 12.8]   23.3    147
+Qwen + LoRA 10k (3 seeds)   11.9±1.5 [11.0, 13.4]   28.6     23
+out of domain: best prompt Instagram 8.2 (−28%), YouTube 8.5 (−25%)</div>
+  </div>
+  <div class="footer">NLP1 Project 3 · TweetEval emoji · code: p3/prompting/&nbsp; (sweep.py, analyze.py, colab/step1_prompting.ipynb)</div>
+</section>
+
+<!-- ============================== slide 2 ============================== -->
+<section class="slide">
+  <h1><span class="n">2</span>LoRA fine-tuning: a 0.5B LLM learns to pick the emoji</h1>
+  <div class="rule"></div>
+  <div class="left">
+    <p>tweet → multiple-choice prompt (A ❤ red heart … T 😜) → Qwen2.5-0.5B-Instruct + LoRA → most likely letter</p>
+    <ul>
+      <li>same prompt as prompting (step 1); loss only on the answer letter; prediction = best of the 20 letters, so never unparseable</li>
+    </ul>
+    <p>Why LoRA:</p>
+    <ul>
+      <li>freeze the 494M weights, learn a low-rank update W + B·A: 0.5–8.8M trainable numbers (0.1–1.8%)</li>
+      <li>no gradients or Adam states for the big model → fits a free 16 GB Colab T4; an adapter is a few MB</li>
+    </ul>
+    <p>Sweep, 10k tweets × 1 epoch, dev macro-F1 (chart, box):</p>
+    <ul>
+      <li>rank 4 → 16 on attention: no change (4.8 → 5.0)</li>
+      <li>LoRA on attention + MLP at rank 16: 11.4 ± 1.3 (3 seeds); MLP costs +33% time, +2 GB</li>
+      <li>all undertrained: predicts ❤ for 76% of tweets (❤ = 22% of the data)</li>
+    </ul>
+    <p>More data beats more rank:</p>
+    <ul>
+      <li>same setting on all 45k tweets: dev 22.8, test <b>23.1</b> [21.4, 24.7], 41 min on a T4</li>
+      <li>good on 🎄 🇺🇸 🔥 ❤; never predicts 💕 😘 😉 😁 😜 (look-alike faces/hearts)</li>
+      <li>not tuned (time): learning rate, epochs, class weights; 45k run = 1 seed</li>
+    </ul>
+  </div>
+  <div class="right">
+    <img src="../results/step3/slide2_lora.png" alt="LoRA sweep and full data">
+    <div class="box" style="margin-top: 10px;">setting               trainable   train (T4)   GPU mem   dev F1*
+rank 4,  attention        0.54M      6.9 min     8.1 GB     4.8
+rank 16, attention        2.2M       6.9 min     8.1 GB     5.0
+rank 4,  attn + MLP       2.2M       9.2 min    10.2 GB     5.1
+rank 16, attn + MLP       8.8M       9.2 min    10.3 GB    11.2
+  + all 45k tweets        8.8M      41.0 min    10.5 GB    22.8
+* seed 0 (chart: mean of 3 seeds)
+
+test F1 per emoji (45k):  🎄 71  🇺🇸 58  🔥 54  ❤ 49  😂 46  ☀ 46
+                          💕 0   😘 0   😉 0   😁 0   😜 0</div>
+  </div>
+  <div class="footer">NLP1 Project 3 · TweetEval emoji · code: p3/&nbsp; (lora.py, common.py, colab/step2_lora.ipynb)</div>
+</section>
+
+<!-- ============================== slide 3 ============================== -->
+<section class="slide">
+  <h1><span class="n">3</span>LLM vs Projects 1 and 2: a tie on tweets, at a price</h1>
+  <div class="rule"></div>
+  <div class="left">
+    <p>All systems on the same 2k test tweets; P1 and P2 retrained once with their final settings</p>
+    <p>Uncertainty: 3 seeds (± sd), 95% bootstrap CI over tweets, paired bootstrap for A vs B (box)</p>
+    <ul>
+      <li>LoRA (45k) 23.1 vs P2 GRU 21.6: +1.0 [−1.0, +3.0] → a tie</li>
+      <li>vs P1 bag-of-words 19.2: +3.9 [+1.8, +5.9] → better</li>
+      <li>much higher accuracy: 37.6% vs 23–26%: it gets the frequent emojis right, P2's weighted loss favours the rare ones</li>
+      <li>base model 0-shot: 1.3, a 0.5B model can't use a 20-option list (it mostly answers the last letters) → step 1</li>
+    </ul>
+    <p>Resources (chart):</p>
+    <ul>
+      <li>training: 0.2 / 1.7 min on a laptop CPU vs 41 min on a T4 GPU (~25×, on stronger hardware)</li>
+      <li>inference: 23 s per 1k tweets on a T4; a 1 GB model + 8.8M trainable parameters</li>
+      <li>on tweets alone the LLM is hard to justify → what does it do that P1/P2 can't? (4a)</li>
+    </ul>
+  </div>
+  <div class="right">
+    <img src="../results/step3/fig_cost.png" alt="Test macro-F1 vs training time" style="width: 88%; margin: 0 auto;">
+    <div class="box" style="margin-top: 8px;">test (2k tweets)             macro-F1    95% CI        accuracy
+P1 bag-of-words + bigrams     19.2      [17.3, 20.9]    25.9
+P2 GRU, GloVe (3 seeds)       21.6±0.6  [20.2, 23.7]    23.3
+Qwen 0.5B, 0-shot              1.3      [ 0.9,  1.7]     2.6
+Qwen + LoRA, 10k (3 seeds)    11.9±1.5  [11.0, 13.4]    28.6
+Qwen + LoRA, 45k              23.1      [21.4, 24.7]    37.6
+
+paired bootstrap, A − B        diff    95% CI        P(A better)
+LoRA 45k − P2 GRU              +1.0    [−1.0, +3.0]     0.85
+LoRA 45k − P1 BoW              +3.9    [+1.8, +5.9]     1.00</div>
+  </div>
+  <div class="footer">NLP1 Project 3 · TweetEval emoji · code: p3/&nbsp; (compare.py, ood_baselines.py)</div>
+</section>
+
+<!-- ============================== slide 4a ============================== -->
+<section class="slide">
+  <h1><span class="n">4a</span>Domain shift: the LLM degrades less far from Twitter</h1>
+  <div class="rule"></div>
+  <div class="left">
+    <p>Out-of-domain data labelled like TweetEval: the post's only emoji is one of our 20 → removed, becomes the label; 500 posts each</p>
+    <ul>
+      <li>Instagram captions: near shift; other platform, photo captions, longer, more hashtags; all 20 emojis occur</li>
+      <li>YouTube comments: far shift; replies to videos, short, some not in English; 😂 52%, ❤ 29%</li>
+      <li>distant labels are noisy and the sets small (CIs ±4); YouTube F1 is driven by 😂 / ❤</li>
+    </ul>
+    <p>Results (chart, box):</p>
+    <ul>
+      <li>every system drops a lot: emoji use is platform-specific</li>
+      <li>Instagram: LoRA 14.7, P1 13.2, GRU 12.3, a tie (CIs overlap)</li>
+      <li>YouTube: LoRA 14.5 vs GRU 4.9 (+9.6 [+6.7, +15.4]) and vs P1 8.5 (+5.9 [+2.7, +11.7])</li>
+      <li>the GRU, best of P1/P2 on tweets, falls the hardest (−77%), below P1</li>
+    </ul>
+    <p>Takeaway: in domain the LLM only ties the GRU, but pretraining on varied web text keeps it working far from Twitter, where GloVe Twitter + GRU learned tweet-specific patterns</p>
+  </div>
+  <div class="right">
+    <img src="../results/step3/fig_f1_conditions.png" alt="Macro-F1 in and out of domain">
+    <div class="box" style="margin-top: 10px;">relative drop from test     Instagram    YouTube
+P1 bag-of-words                 −31%        −55%
+P2 GRU (3 seeds)                −43%        −77%
+Qwen + LoRA, 45k                −36%        −37%
+
+YouTube accuracy: LoRA 62.6 · P1 43.6 · GRU 29.2   (always 😂 = 52.0)</div>
+  </div>
+  <div class="footer">NLP1 Project 3 · TweetEval emoji · code: p3/&nbsp; (ood_build.py, ood.py, ood_baselines.py, compare.py)</div>
+</section>
+
+<!-- ============================== slide 4b ============================== -->
+<section class="slide">
+  <h1><span class="n">4b</span>Paraphrases: the same F1, but different answers</h1>
+  <div class="rule"></div>
+  <div class="left">
+    <p>400 test tweets (20 per emoji) × 3 rewrites by Qwen2.5-3B-Instruct: keep meaning, tone, names, @user; add no emoji</p>
+    <ul>
+      <li>DIPPER (tutorial, 11B) doesn't fit a free T4</li>
+    </ul>
+    <p>Did it work? Automatic check, then by hand:</p>
+    <ul>
+      <li>sentence-embedding similarity ≥ 0.70, not identical, length ×0.5–2 → <b>977 of 1,200 kept (81%)</b></li>
+      <li>real rewording: median similarity 0.83 but only 53% of words kept</li>
+      <li>26 added an emoji (removed: it would leak the label), 6 identical, 2 refusals</li>
+      <li>hand check, 60 pairs (meaning kept, emoji still fits, fluent): <i>to fill in</i></li>
+    </ul>
+    <p>Impact (each paraphrase vs. the same system on its original):</p>
+    <ul>
+      <li>LoRA's macro-F1 doesn't move (10.1 → 10.2), but <b>1 in 5 answers changes</b>; for 29% of tweets the 3 rewrites don't all agree</li>
+      <li>errors swap places rather than grow: the average hides it</li>
+      <li>0-shot flips half its answers (near chance, so close to noise)</li>
+    </ul>
+    <p>Caveat: the paraphraser is a bigger Qwen, so its wording may suit our Qwen classifiers</p>
+  </div>
+  <div class="right">
+    <img src="../results/step4bc/slide4b_para.png" alt="Paraphrase quality and consistency">
+    <div class="box" style="margin-top: 10px;">977 kept paraphrases       F1 orig  F1 para   Δ F1     unchanged  all agree
+Qwen 0-shot                   2.2      2.2    +0.0         51%       33%
+Qwen + LoRA 10k (3 seeds)    10.1     10.2    +0.1±1.2   82%±3     71%±5
+Qwen best prompt             (running)
+
+LoRA = the step-2 setting retrained in our Colab: 12.2 / 13.2 / 9.9
+on test vs. 12.3 / 13.2 / 10.3 before (reproduces)</div>
+  </div>
+  <div class="footer">NLP1 Project 3 · TweetEval emoji · code: p3/&nbsp; (paraphrase_build.py, robustness.py, robustness_report.py)</div>
+</section>
+
+<!-- ============================== slide 4c ============================== -->
+<section class="slide">
+  <h1><span class="n">4c</span>Surface cues: does the model need the hashtags?</h1>
+  <div class="rule"></div>
+  <div class="left">
+    <p>Why: 52% of test tweets end in an Instagram check-in "… @ Place", 44% have hashtags</p>
+    <ul>
+      <li>P2's errors showed "@ Place" is a 📷/📸 shortcut; #christmas names 🎄 outright</li>
+      <li>realistic: cross-posted text loses the check-in, other platforms don't use hashtags</li>
+    </ul>
+    <p>Set-up: 5 copies of the 2k test tweets, paired row by row</p>
+    <ul>
+      <li>remove the check-in · remove hashtags · remove both</li>
+      <li>controls: drop only the <b>#</b> (words kept) · typos in 10% of words (no information removed)</li>
+      <li>F1 change, answers unchanged, F1 change of the cue emojis 📷 📸 🎄 🇺🇸</li>
+    </ul>
+    <p>What we saw (LoRA 10k, 3 seeds):</p>
+    <ul>
+      <li>leans on the cues only a little: both removed −0.9 overall</li>
+      <li>the loss sits on the cue emojis: 🇺🇸 −7 (#usa, #4thofjuly), 📷 −3 (check-in)</li>
+      <li>dropping only the # changes nothing: it reads the hashtag <b>words</b>, not the format</li>
+      <li>typos barely matter (subword tokens cope); still 1 in 5 changed tweets gets a new answer</li>
+    </ul>
+  </div>
+  <div class="right">
+    <img src="../results/step4bc/slide4c_stress.png" alt="Stress test results">
+    <div class="box" style="margin-top: 10px;">LoRA 10k (3 seeds)     changed   Δ F1       unchanged*   📷  📸  🎄  🇺🇸
+no "@ Place"             52%   −0.3±0.3     88%±5     −3  +1  +2  −2
+# removed, words kept    44%   −0.1±0.1     89%±3     −2   0   0   0
+no hashtags              44%   −0.5±0.2     81%±4      0   0  +1  −4
+no "@ Place", no #       77%   −0.9±0.5     80%±6     −3   0  +3  −7
+typos (10% of words)     52%   −0.2±0.1     91%±3     −1   0  −1   0
+* on the tweets the change touched     best prompt: (running)</div>
+  </div>
+  <div class="footer">NLP1 Project 3 · TweetEval emoji · code: p3/&nbsp; (stress_build.py, robustness.py, robustness_report.py)</div>
+</section>
+
+<!-- ============================== slide 5 ============================== -->
+<section class="slide">
+  <h1><span class="n">5</span>Making it safer: let the model say "not sure"</h1>
+  <div class="rule"></div>
+  <div class="left">
+    <p>Ideas (not "collect data for the attack"):</p>
+    <ul>
+      <li>abstain, or show the top 3, when confidence is low</li>
+      <li>vote over paraphrases / prompts at test time</li>
+      <li>train LoRA on reworded, cue-stripped, noisy tweets</li>
+      <li>calibrate the probabilities; a bigger model</li>
+    </ul>
+    <p>Our pick: <b>abstain when unsure</b>. Why it should work:</p>
+    <ul>
+      <li>free: the 20 probabilities are already there, no retraining, no extra calls</li>
+      <li>the risky answers are the unsure ones: the least confident quarter flips 34% under paraphrase vs. 5% for the most confident, and is 6% accurate</li>
+      <li>threshold set on dev (answer 80%): test accuracy 37.6 → <b>43.2</b>; still helps far from Twitter (YouTube 62.6 → 67.1)</li>
+      <li>the softer version: the top 3 contain the right emoji for 64% of tweets (YouTube 82%)</li>
+    </ul>
+    <p>Tested and not worth it: averaging over the paraphrases, F1 10.3 → 10.4 for 3–4× the compute</p>
+    <p>Limits: it doesn't fix the answers it gives, and it gives up more on rare emojis</p>
+  </div>
+  <div class="right">
+    <img src="../results/step5/slide5_selective.png" alt="Selective prediction">
+    <div class="box" style="margin-top: 10px;">LoRA 45k, skip the 20% least     answered   accuracy      macro-F1
+confident dev tweets                         all → answered  all → answered
+test                                 76%    37.6 → 43.2   23.1 → 24.7
+Instagram                            73%    26.4 → 28.6   14.7 → 16.2
+YouTube                              86%    62.6 → 67.1   14.5 → 13.4
+skipped tweets: 20–35% accurate</div>
+  </div>
+  <div class="footer">NLP1 Project 3 · TweetEval emoji · code: p3/&nbsp; (selective.py, uses saved predictions only)</div>
+</section>
+
+</body>
+</html>

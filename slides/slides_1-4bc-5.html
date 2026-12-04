@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Project 3 slides 1, 4b, 4c, 5</title>
+<!-- Pravallika's part of Project 3 (steps 1, 4b, 4c, 5), in the design of the Project 2 slides (768 x 433.2 pt pages). Print with Chrome:
+     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless --no-pdf-header-footer --print-to-pdf=slides_1-4bc-5.pdf slides_1-4bc-5.html -->
+<style>
+  @page { size: 768pt 433.2pt; margin: 0; }
+  :root { --ink: #1f2937; --rule: #c8666d; --muted: #6b7280; --box: #f2f2f0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #fff; color: var(--ink); font-family: "Times New Roman", Times, serif; }
+  .slide { position: relative; width: 1024px; height: 577.6px; overflow: hidden; page-break-after: always; break-after: page; }
+  .slide:last-child { page-break-after: auto; break-after: auto; }
+  h1 { position: absolute; left: 48px; top: 17px; font-size: 32px; font-weight: bold; letter-spacing: -0.2px; white-space: nowrap; }
+  h1 .n { margin-right: 14px; }
+  .rule { position: absolute; left: 40px; right: 38px; top: 59px; height: 3px; background: var(--rule); }
+  .left { position: absolute; left: 48px; top: 80px; width: 440px; font-size: 13.4px; line-height: 1.32; }
+  .left p { margin: 6px 0 2px; }
+  .left ul { list-style: none; margin: 0 0 0 40px; }
+  .left li { position: relative; margin: 3px 0; padding-left: 18px; }
+  .left li::before { content: "–"; position: absolute; left: 0; }
+  .right { position: absolute; left: 512px; top: 80px; width: 494px; }
+  .right img { display: block; width: 100%; }
+  .box { background: var(--box); font-family: Menlo, "DejaVu Sans Mono", monospace; font-size: 9.4px; line-height: 1.42;
+         padding: 8px 10px; white-space: pre; color: #111; }
+  .footer { position: absolute; left: 41px; top: 543px; font-size: 11.5px; color: var(--muted); }
+  b { font-weight: bold; }
+</style>
+</head>
+<body>
+
+<!-- ============================== slide 1 ============================== -->
+<section class="slide">
+  <h1><span class="n">1</span>Prompting: the examples matter, the wording doesn't</h1>
+  <div class="rule"></div>
+  <div class="left">
+    <p>Same model and answer format as LoRA: Qwen2.5-0.5B-Instruct, multiple choice A–T, score the 20 letters</p>
+    <ul>
+      <li>scoring = one forward pass, no sampling, never unparseable; generating the same prompt: 8.8% unusable answers</li>
+      <li>one change at a time on the 1k dev tweets, keep the winner (chart)</li>
+    </ul>
+    <p>What changed the score:</p>
+    <ul>
+      <li>instruction wording: nothing, all 4 near chance (0.7–2.5; always ❤ = 1.8)</li>
+      <li>1–40 random examples: nothing (1.4–2.8, within the seed spread)</li>
+      <li>the 40 <b>most similar</b> training tweets (TF-IDF): 2.8 → 12.3; most similar last 14.1; as chat turns <b>20.1</b></li>
+      <li>sampling only hurts: greedy 18.7 → T 1.5: 4.6 (half unparseable); 5-sample vote 12.9</li>
+    </ul>
+    <p>On test (2k): best prompt <b>11.4</b> [10.1, 12.8], 0-shot 1.3</p>
+    <ul>
+      <li>dev overstates it: 4.4% of dev tweets are copies of training tweets (test 0.1%); retrieval finds them and copies the emoji; without them dev = 15.1</li>
+      <li>ties LoRA on 10k (+0.9 [−0.7, +2.3] for LoRA), far below LoRA 45k (23.1) and P1/P2</li>
+      <li>no training, but 40 examples per tweet: 147 s per 1k tweets, 6× LoRA</li>
+    </ul>
+  </div>
+  <div class="right">
+    <img src="../results/step1/slide1_prompting.png" alt="Prompting experiments on dev">
+    <div class="box" style="margin-top: 10px;">best prompt: minimal instruction, 40 most similar tweets as
+chat turns (most similar last), letters scored; deterministic
+
+test (2k tweets)          macro-F1   95% CI         acc   s / 1k
+Qwen 0-shot                  1.3     [ 0.9,  1.7]    2.6     16
+Qwen best prompt            11.4     [10.1, 12.8]   23.3    147
+Qwen + LoRA 10k (3 seeds)   11.9±1.5 [11.0, 13.4]   28.6     23
+out of domain: best prompt Instagram 8.2 (−28%), YouTube 8.5 (−25%)</div>
+  </div>
+  <div class="footer">NLP1 Project 3 · TweetEval emoji · code: p3/prompting/&nbsp; (sweep.py, analyze.py, colab/step1_prompting.ipynb)</div>
+</section>
+
+<!-- ============================== slide 4b ============================== -->
+<section class="slide">
+  <h1><span class="n">4b</span>Paraphrases: the same F1, but different answers</h1>
+  <div class="rule"></div>
+  <div class="left">
+    <p>400 test tweets (20 per emoji) × 3 rewrites by Qwen2.5-3B-Instruct: keep meaning, tone, names, @user; add no emoji</p>
+    <ul>
+      <li>DIPPER (tutorial, 11B) doesn't fit a free T4</li>
+    </ul>
+    <p>Did it work? Automatic check, then by hand:</p>
+    <ul>
+      <li>sentence-embedding similarity ≥ 0.70, not identical, length ×0.5–2 → <b>977 of 1,200 kept (81%)</b></li>
+      <li>real rewording: median similarity 0.83 but only 53% of words kept</li>
+      <li>26 added an emoji (removed: it would leak the label), 6 identical, 2 refusals</li>
+      <li>hand check, 60 pairs (meaning kept, emoji still fits, fluent): <i>to fill in</i></li>
+    </ul>
+    <p>Impact (each paraphrase vs. the same system on its original):</p>
+    <ul>
+      <li>LoRA's macro-F1 doesn't move (10.1 → 10.2), but <b>1 in 5 answers changes</b>; for 29% of tweets the 3 rewrites don't all agree</li>
+      <li>errors swap places rather than grow: the average hides it</li>
+      <li>0-shot flips half its answers (near chance, so close to noise)</li>
+    </ul>
+    <p>Caveat: the paraphraser is a bigger Qwen, so its wording may suit our Qwen classifiers</p>
+  </div>
+  <div class="right">
+    <img src="../results/step4bc/slide4b_para.png" alt="Paraphrase quality and consistency">
+    <div class="box" style="margin-top: 10px;">977 kept paraphrases       F1 orig  F1 para   Δ F1     unchanged  all agree
+Qwen 0-shot                   2.2      2.2    +0.0         51%       33%
+Qwen + LoRA 10k (3 seeds)    10.1     10.2    +0.1±1.2   82%±3     71%±5
+Qwen best prompt             (running)
+
+LoRA = the step-2 setting retrained in our Colab: 12.2 / 13.2 / 9.9
+on test vs. 12.3 / 13.2 / 10.3 before (reproduces)</div>
+  </div>
+  <div class="footer">NLP1 Project 3 · TweetEval emoji · code: p3/&nbsp; (paraphrase_build.py, robustness.py, robustness_report.py)</div>
+</section>
+
+<!-- ============================== slide 4c ============================== -->
+<section class="slide">
+  <h1><span class="n">4c</span>Surface cues: does the model need the hashtags?</h1>
+  <div class="rule"></div>
+  <div class="left">
+    <p>Why: 52% of test tweets end in an Instagram check-in "… @ Place", 44% have hashtags</p>
+    <ul>
+      <li>P2's errors showed "@ Place" is a 📷/📸 shortcut; #christmas names 🎄 outright</li>
+      <li>realistic: cross-posted text loses the check-in, other platforms don't use hashtags</li>
+    </ul>
+    <p>Set-up: 5 copies of the 2k test tweets, paired row by row</p>
+    <ul>
+      <li>remove the check-in · remove hashtags · remove both</li>
+      <li>controls: drop only the <b>#</b> (words kept) · typos in 10% of words (no information removed)</li>
+      <li>F1 change, answers unchanged, F1 change of the cue emojis 📷 📸 🎄 🇺🇸</li>
+    </ul>
+    <p>What we saw (LoRA 10k, 3 seeds):</p>
+    <ul>
+      <li>leans on the cues only a little: both removed −0.9 overall</li>
+      <li>the loss sits on the cue emojis: 🇺🇸 −7 (#usa, #4thofjuly), 📷 −3 (check-in)</li>
+      <li>dropping only the # changes nothing: it reads the hashtag <b>words</b>, not the format</li>
+      <li>typos barely matter (subword tokens cope); still 1 in 5 changed tweets gets a new answer</li>
+    </ul>
+  </div>
+  <div class="right">
+    <img src="../results/step4bc/slide4c_stress.png" alt="Stress test results">
+    <div class="box" style="margin-top: 10px;">LoRA 10k (3 seeds)     changed   Δ F1       unchanged*   📷  📸  🎄  🇺🇸
+no "@ Place"             52%   −0.3±0.3     88%±5     −3  +1  +2  −2
+# removed, words kept    44%   −0.1±0.1     89%±3     −2   0   0   0
+no hashtags              44%   −0.5±0.2     81%±4      0   0  +1  −4
+no "@ Place", no #       77%   −0.9±0.5     80%±6     −3   0  +3  −7
+typos (10% of words)     52%   −0.2±0.1     91%±3     −1   0  −1   0
+* on the tweets the change touched     best prompt: (running)</div>
+  </div>
+  <div class="footer">NLP1 Project 3 · TweetEval emoji · code: p3/&nbsp; (stress_build.py, robustness.py, robustness_report.py)</div>
+</section>
+
+<!-- ============================== slide 5 ============================== -->
+<section class="slide">
+  <h1><span class="n">5</span>Making it safer: let the model say "not sure"</h1>
+  <div class="rule"></div>
+  <div class="left">
+    <p>Ideas (not "collect data for the attack"):</p>
+    <ul>
+      <li>abstain, or show the top 3, when confidence is low</li>
+      <li>vote over paraphrases / prompts at test time</li>
+      <li>train LoRA on reworded, cue-stripped, noisy tweets</li>
+      <li>calibrate the probabilities; a bigger model</li>
+    </ul>
+    <p>Our pick: <b>abstain when unsure</b>. Why it should work:</p>
+    <ul>
+      <li>free: the 20 probabilities are already there, no retraining, no extra calls</li>
+      <li>the risky answers are the unsure ones: the least confident quarter flips 34% under paraphrase vs. 5% for the most confident, and is 6% accurate</li>
+      <li>threshold set on dev (answer 80%): test accuracy 37.6 → <b>43.2</b>; still helps far from Twitter (YouTube 62.6 → 67.1)</li>
+      <li>the softer version: the top 3 contain the right emoji for 64% of tweets (YouTube 82%)</li>
+    </ul>
+    <p>Tested and not worth it: averaging over the paraphrases, F1 10.3 → 10.4 for 3–4× the compute</p>
+    <p>Limits: it doesn't fix the answers it gives, and it gives up more on rare emojis</p>
+  </div>
+  <div class="right">
+    <img src="../results/step5/slide5_selective.png" alt="Selective prediction">
+    <div class="box" style="margin-top: 10px;">LoRA 45k, skip the 20% least     answered   accuracy      macro-F1
+confident dev tweets                         all → answered  all → answered
+test                                 76%    37.6 → 43.2   23.1 → 24.7
+Instagram                            73%    26.4 → 28.6   14.7 → 16.2
+YouTube                              86%    62.6 → 67.1   14.5 → 13.4
+skipped tweets: 20–35% accurate</div>
+  </div>
+  <div class="footer">NLP1 Project 3 · TweetEval emoji · code: p3/&nbsp; (selective.py, uses saved predictions only)</div>
+</section>
+
+</body>
+</html>
