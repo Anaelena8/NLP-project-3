@@ -16,7 +16,6 @@ Seeds (<name>_s1, _s2) are averaged (mean ± sd over seeds).
     python p3/robustness_report.py --pred_dirs OUT results/step4bc     # writes results/step4bc/report.md + figures
 """
 import argparse
-import csv
 import json
 import re
 import sys
@@ -161,16 +160,6 @@ def paraphrase_quality():
              f"{np.median([r['len_ratio'] for r in rows]):.2f}.",
              f"- Flags: {sum(r['identical'] for r in rows)} identical, {sum(r['emoji_added'] for r in rows)} added an emoji "
              f"(removed), {sum(r['refusal'] for r in rows)} refusals/chatter."]
-    hc = C.ROOT / "data" / "para_handcheck.csv"
-    if hc.exists():
-        filled = [r for r in csv.DictReader(open(hc, encoding="utf-8")) if r["meaning_kept"].strip()]
-        if filled:
-            cols = ["meaning_kept", "emoji_still_fits", "fluent"]
-            means = {c: np.mean([float(r[c]) for r in filled]) for c in cols}
-            lines.append(f"- Hand check ({len(filled)} pairs): meaning kept {100 * means['meaning_kept']:.0f}%, emoji still fits "
-                         f"{100 * means['emoji_still_fits']:.0f}%, fluent {100 * means['fluent']:.0f}%.")
-        else:
-            lines.append("- Hand check: `data/para_handcheck.csv` not filled in yet.")
     return "\n".join(lines)
 
 

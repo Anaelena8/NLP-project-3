@@ -7,7 +7,6 @@ Every perturbed tweet is compared with the same system's prediction on its origi
 - 1200 paraphrases of 400 tweets; **977 kept (81%)** by the automatic filter (similarity ≥ 0.70, not identical, length ×0.5–2, no refusal).
 - Median similarity to the original 0.83 (kept: 0.85); median share of original words kept 0.53; median length ratio 1.07.
 - Flags: 6 identical, 26 added an emoji (removed), 2 refusals/chatter.
-- Hand check: `data/para_handcheck.csv` not filled in yet.
 
 ## paraphrases (4b) (`para_test`)
 
