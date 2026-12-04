@@ -78,7 +78,7 @@ python -m p3.prompting.sweep --out OUT --experiment framing --limit 50       # s
 python -m p3.prompting.run   --out OUT --set k=20 choice=similar --seeds 0 1 2
 python -m p3.prompting.sweep --out OUT --experiment final                    # test + OOD, 3 seeds
 python -m p3.prompting.analyze --out OUT                                     # OUT/step1_summary.md + figures
-pip install pytest tokenizers && python -m pytest tests -q                   # offline tests, CPU, ~15 s
+pip install pytest tokenizers && python -m pytest tests -q                   # offline tests, CPU, ~2 min
 ```
 
 ## What step 1 hands to the other steps
@@ -90,6 +90,6 @@ pip install pytest tokenizers && python -m pytest tests -q                   # o
 
 ## Not verified yet
 
-Tested with a tiny random model on CPU (35 tests: parsing, prompts, demo selection, the scoring maths,
+Tested with a tiny random model on CPU (tests in tests/test_prompting.py: parsing, prompts, demo selection, the scoring maths,
 batching, output files, how the base is chosen). No real-model numbers yet: run the smoke test cell
 first and read a few raw outputs before the long runs.

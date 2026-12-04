@@ -9,7 +9,10 @@ Runs on CPU in a few minutes. Needs the P1 and P2 code next to this repo (~/NLP/
 run it with the Project 2 environment:
 
     ../nlp1-project2/.venv/bin/python p3/ood_baselines.py
+Steps 4b/4c (paraphrase and stress sets, same models, written to their own folder):
+    ../nlp1-project2/.venv/bin/python p3/ood_baselines.py --sets "stress_*.jsonl" "para_*.jsonl" --out results/step4bc
 """
+import argparse
 import json
 import sys
 import time
@@ -29,18 +32,26 @@ OUT = HERE / "results" / "step4a"
 GRU = {"cell": "gru", "emb": "frozen", "hidden": 128, "bidir": True, "readout": "meanmax", "word_drop": 0.25, "lr": 1e-3}
 
 
-def ood_sets():
+def ood_sets(patterns=("ood_*.jsonl",)):
     sets = {}
-    for f in sorted((HERE / "data").glob("ood_*.jsonl")):
+    for f in sorted(f for pat in patterns for f in (HERE / "data").glob(pat)):
         rows = [json.loads(l) for l in open(f)]
         sets[f.stem] = ([r["text"] for r in rows], C.np.array([r["label"] for r in rows]))
     return sets
 
 
 def main():
+    global OUT
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--sets", nargs="*", default=["ood_*.jsonl"], help="glob patterns in data/")
+    ap.add_argument("--out", default=str(OUT))
+    args = ap.parse_args()
+    OUT = Path(args.out)
+    OUT.mkdir(parents=True, exist_ok=True)
+
     data = C.load_data()
     test_texts, test_y, test_ids = C.load_subsets(data)["test"]
-    conds = {"test": (test_texts, test_y), **ood_sets()}
+    conds = {"test": (test_texts, test_y), **ood_sets(args.sets)}
     train_texts, train_y = data["train"]
 
     def save(system, scores_by_cond, seconds):
