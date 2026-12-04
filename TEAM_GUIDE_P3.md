@@ -86,6 +86,7 @@ where possible, so every robustness result covers every model.
 | | paraphrase generation + eval (4b) | Pravallika |
 | | stress test (4c) | Pravallika |
 | `p3/compare.py` | Step 3: table, paired bootstrap, figures → `results/step3/`; picks up every `results/*/preds/*.npz` (put step 1 results in `results/step1/`) | us |
+| `slides/slides_2-4a.html` → `.pdf` | Our slides (2 LoRA, 3 comparison, 4a domain shift) in the P2 slide design; figures from `p3/make_slide_figs.py` + `p3/compare.py`. Re-print: Chrome `--headless --print-to-pdf` (command at the top of the HTML) | us |
 
 ---
 
