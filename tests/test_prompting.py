@@ -228,6 +228,10 @@ def test_run_one_writes_shared_format(tiny, selector, tmp_path, overrides):
     assert run["system"] == cfg.system and run["step"] == 1 and split in run and "device" in run
     assert rec[split]["n"] == 12
     assert run_one(cfg, tmp_path, "dev", limit=12, llm=tiny, selector=selector) is None  # skipped
+    # predictions saved but the run never logged (cut off): it is run again, not skipped
+    lines = (tmp_path / "runs.jsonl").read_text().splitlines()
+    (tmp_path / "runs.jsonl").write_text("\n".join(l for l in lines if json.loads(l)["system"] != cfg.system) + "\n")
+    assert run_one(cfg, tmp_path, "dev", limit=12, llm=tiny, selector=selector, progress=False) is not None
 
 
 def test_sweep_grids_and_base_adoption(tmp_path):
@@ -240,14 +244,14 @@ def test_sweep_grids_and_base_adoption(tmp_path):
         names = [c.system for c in S.experiment_configs(e, base)]
         assert len(names) == len(set(names)), e
 
-    # fake results: in `framing`, generate/emoji wins; in `instruction`, detailed wins
+    # fake results: in `framing`, generate/emoji wins (not adopted); in `instruction`, detailed wins (adopted)
     cfgs = S.experiment_configs("framing", base)
     S.record_membership(tmp_path, "framing", cfgs)
     for c in cfgs:
         f1 = 0.10 if (c.mode, c.label_format) == ("generate", "emoji") else 0.02
         C.log_run(tmp_path, {"system": c.system, "step": 1, "dev": {"macro_f1": f1}})
     b = S.current_base(tmp_path)
-    assert (b.mode, b.label_format) == ("generate", "emoji")
+    assert (b.mode, b.label_format) == ("score", "letter")  # framing is reported, not adopted
     cfgs = S.experiment_configs("instruction", b)
     S.record_membership(tmp_path, "instruction", cfgs)
     for c in cfgs:

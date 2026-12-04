@@ -23,7 +23,9 @@ tweet ─► instruction (tutorial = common.INSTRUCTION / minimal / task / detai
 
 All on the **dev subset** (1,000 validation tweets). Each experiment changes one factor relative to
 the current base; the winner (best mean dev macro-F1) becomes the base for the next one. On a tie
-the base is kept. The test subset is used once, at the end (`final`).
+the base is kept. `framing` is the exception: it is reported but not adopted, so the base keeps the
+shared multiple-choice letters with scoring, the format LoRA is trained on (prompting vs. LoRA stays
+comparable, and a 0-shot comparison of a near-chance model is weak evidence for changing everything after it). The test subset is used once, at the end (`final`).
 
 | Notebook question | Experiment | Settings | Runs |
 |---|---|---|---|

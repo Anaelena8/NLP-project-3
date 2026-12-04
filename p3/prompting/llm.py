@@ -64,7 +64,7 @@ class LLM:
         return [self.tok.encode(answer_string(l, fmt), add_special_tokens=False) for l in range(NUM_LABELS)]
 
     @torch.no_grad()
-    def score(self, batch_ids: list[list[int]], fmt: str, norm: str = "sum", max_seqs: int = 64) -> torch.Tensor:
+    def score(self, batch_ids: list[list[int]], fmt: str, norm: str = "sum", max_seqs: int = 8) -> torch.Tensor:
         """(batch, 20) log P(answer_l | prompt)."""
         cands = self.candidate_ids(fmt)
         firsts = [c[0] for c in cands]
@@ -91,11 +91,14 @@ class LLM:
                 mask[i, :len(s)] = 1
             with _autocast(self.device):
                 logits = self.model(input_ids=ids.to(self.device), attention_mask=mask.to(self.device)).logits
-            logp = torch.log_softmax(logits.float(), -1).cpu()
+            # log-softmax only at the answer positions: over the whole sequence x 150k vocabulary it needs
+            # ~15 GB for 64 sequences (that ran out of memory on a T4)
             for i, s in enumerate(chunk):
                 plen, clen = spans[start + i]
-                tok_lp = logp[i, torch.arange(plen - 1, plen + clen - 1), torch.tensor(s[plen:])]
-                scores[start + i] = tok_lp.sum() if norm == "sum" else tok_lp.mean()
+                logp = torch.log_softmax(logits[i, plen - 1:plen + clen - 1].float(), -1)
+                tok_lp = logp[torch.arange(clen), torch.tensor(s[plen:], device=logp.device)]
+                scores[start + i] = (tok_lp.sum() if norm == "sum" else tok_lp.mean()).item()
+            del logits
         return scores.view(len(batch_ids), NUM_LABELS)
 
     # ---------- generate ----------

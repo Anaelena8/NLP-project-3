@@ -8,7 +8,8 @@ Each experiment changes ONE thing relative to the current base setting. The base
 shared setup (= base_0shot) and takes over the winner (highest mean dev macro-F1 over seeds) of
 every finished experiment, in this order:
 
-    framing      mode (score / generate) x label format (letter / emoji / name), 0-shot -> mode, format
+    framing      mode (score / generate) x label format (letter / emoji / name), 0-shot -> reported only (base
+                 keeps letters + scoring, the format LoRA uses, so prompting vs. LoRA stays comparable)
     instruction  tutorial / minimal / task / detailed, 0-shot                            -> instruction
     k            0, 1, 5, 10, 20, 40 demos (stratified, random order), 3 seeds           -> k
     choice       random / stratified / similar (TF-IDF) demos, 3 seeds                   -> choice
@@ -40,7 +41,10 @@ SEEDS = (0, 1, 2)
 FEW_K = 20
 OTHER_MODELS = ("smollm2-360m", "llama-1b", "qwen-1.5b")
 EXPERIMENTS = ("framing", "instruction", "k", "choice", "order", "style", "sampling", "models")
-ADOPT = {"framing": ("mode", "label_format"), "instruction": ("instruction",), "k": ("k",),
+# framing is reported, not adopted: the base keeps the shared multiple-choice letters with scoring, the format LoRA
+# was trained on, so prompting and LoRA stay comparable (and a 0-shot comparison of a near-chance model is weak
+# evidence for changing every later experiment).
+ADOPT = {"framing": (), "instruction": ("instruction",), "k": ("k",),
          "choice": ("choice",), "order": ("order",), "style": ("style",),
          "sampling": ("mode", "do_sample", "temperature", "top_p", "n_samples"), "models": ()}
 
@@ -96,6 +100,8 @@ def load_runs(out) -> dict:
     runs: dict = {}
     if path.exists():
         for line in open(path):
+            if not line.strip():
+                continue
             r = json.loads(line)
             if r.get("step") == 1:
                 runs.setdefault(r["system"], {}).update(r)

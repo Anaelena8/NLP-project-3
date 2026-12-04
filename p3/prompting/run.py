@@ -49,6 +49,21 @@ def pred_path(out: Path, system: str, split: str) -> Path:
     return Path(out) / "preds" / f"{system}__{split}.npz"
 
 
+def _logged(out: Path, system: str, split: str) -> bool:
+    """A run counts as done only if runs.jsonl has its scores (a run cut off between saving the predictions and
+    logging would otherwise be skipped forever and its experiment never count as finished)."""
+    path = Path(out) / "runs.jsonl"
+    if not path.exists():
+        return False
+    for line in open(path):
+        if not line.strip():
+            continue
+        r = json.loads(line)
+        if r.get("system") == system and split in r:
+            return True
+    return False
+
+
 def run_one(cfg: PromptConfig, out, split: str = "dev", system: str | None = None, limit: int | None = None,
             batch_size: int = 16, experiment: str = "", llm=None, selector=None, progress: bool = True) -> dict | None:
     out = Path(out)
@@ -57,7 +72,7 @@ def run_one(cfg: PromptConfig, out, split: str = "dev", system: str | None = Non
         split_tag = f"{split}-first{limit}"
     else:
         split_tag = split
-    if pred_path(out, system, split_tag).exists():
+    if pred_path(out, system, split_tag).exists() and _logged(out, system, split_tag):
         print(f"{system} {split_tag}: already done, skipping")
         return None
 
