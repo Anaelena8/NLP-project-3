@@ -65,7 +65,7 @@ def main():
     ap.add_argument("--sets", nargs="*", help="data/<name>.jsonl stems (default: all para_* and stress_*)")
     ap.add_argument("--adapters", help="folder with LoRA adapters (default: OUT/adapters)")
     ap.add_argument("--lora", default="lora_r16_attn_mlp", help="adapter name prefix")
-    ap.add_argument("--prompt_config", help="default: OUT/step1_best.json (skipped if missing)")
+    ap.add_argument("--prompt_config", help="default: OUT/step1_best.json, else results/step1/step1_best.json")
     ap.add_argument("--prompt_seeds", nargs="*", type=int, default=[0])
     ap.add_argument("--skip", nargs="*", default=[], help="systems to skip: base prompt lora")
     args = ap.parse_args()
@@ -78,6 +78,8 @@ def main():
         run_system(out, "base_0shot", sets, lambda t: (lambda p: (p, p.argmax(1)))(C.score(base, tok, t, progress=False)))
 
     cfg_path = Path(args.prompt_config or out / "step1_best.json")
+    if not cfg_path.exists():  # fall back to the committed step-1 result
+        cfg_path = C.ROOT / "results" / "step1" / "step1_best.json"
     if "prompt" not in args.skip and cfg_path.exists():
         from p3.prompting.config import PromptConfig
         from p3.prompting.llm import LLM

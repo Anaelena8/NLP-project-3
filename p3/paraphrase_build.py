@@ -144,7 +144,7 @@ def main():
 
     sample = random.Random(0).sample(rows, min(60, len(rows)))
     with open(C.ROOT / "data" / "para_handcheck.csv", "w", newline="", encoding="utf-8") as f:
-        w = csv.writer(f)
+        w = csv.writer(f, lineterminator="\n")
         w.writerow(["test_id", "para", "emoji", "original", "paraphrase", "sim", "keep",
                     "meaning_kept", "emoji_still_fits", "fluent"])
         for r in sample:
