@@ -76,15 +76,24 @@ def fig_step1(plt):
     plt.close(fig)
 
 
-def seeds(rep, cond, key, base="lora_r16_attn_mlp"):
-    v = [rep[cond][s][key] for s in (base, base + "_s1", base + "_s2") if s in rep[cond]]
+P1C, P2C = "#c4c3bc", "#6f6e69"
+SYS = [("p1_bow", "P1 bag-of-words", P1C), ("p2_gru", "P2 GRU (3 seeds)", P2C), ("lora_r16_attn_mlp", "LoRA 10k (3 seeds)", BLUE)]
+
+
+def seeds(rep, cond, key, base="lora_r16_attn_mlp", sub=None):
+    names = {"p2_gru": ["p2_gru_s0", "p2_gru_s1", "p2_gru_s2"], "p1_bow": ["p1_bow"]}.get(base, [base, base + "_s1", base + "_s2"])
+    v = []
+    for s in names:
+        if s in rep[cond]:
+            r = rep[cond][s]
+            v.append(r[sub][key] if sub else r[key])
     return 100 * np.mean(v), (100 * np.std(v, ddof=1) if len(v) > 1 else 0)
 
 
 def fig_4b(plt):
     rows = [json.loads(l) for l in open(ROOT / "data" / "para_test.jsonl", encoding="utf-8")]
     rep = json.load(open(RES / "step4bc" / "report.json"))
-    fig, (ax, ax2) = plt.subplots(1, 2, figsize=(6.2, 2.9), gridspec_kw={"width_ratios": [1.15, 1]})
+    fig, (ax, ax2) = plt.subplots(1, 2, figsize=(6.2, 2.9), gridspec_kw={"width_ratios": [1, 1.15]})
     sims = np.array([r["sim"] for r in rows])
     ax.hist(sims, bins=np.arange(0.2, 1.01, 0.025), color=GREY)
     ax.hist(sims[sims >= 0.70], bins=np.arange(0.2, 1.01, 0.025), color=BLUE)
@@ -96,23 +105,24 @@ def fig_4b(plt):
 
     labels = ["prediction\nunchanged", "all paraphrases\nagree"]
     x = np.arange(2)
-    b0 = [100 * rep["para_test"]["base_0shot"][k] for k in ("consistency", "all_agree")]
-    l = [seeds(rep, "para_test", k) for k in ("consistency", "all_agree")]
-    w = 0.26
-    ax2.bar(x - w, b0, w, color=GREY, label="0-shot")
-    ax2.bar(x, [m for m, _ in l], w, color=BLUE, label="LoRA 10k (3 seeds)")
-    ax2.errorbar(x, [m for m, _ in l], yerr=[e for _, e in l], fmt="none", color=MUTED, lw=1, capsize=2)
-    ax2.bar(x + w, [0, 0], w, color="none", edgecolor=ORANGE, hatch="///", label="best prompt (to run)")
+    w = 0.2
+    for j, (sysn, lab, col) in enumerate(SYS):
+        l = [seeds(rep, "para_test", k, sysn) for k in ("consistency", "all_agree")]
+        xs = x + (j - 1.5) * w
+        ax2.bar(xs, [m for m, _ in l], w, color=col, label=lab)
+        if l[0][1]:
+            ax2.errorbar(xs, [m for m, _ in l], yerr=[e for _, e in l], fmt="none", color=MUTED, lw=1, capsize=2)
+        for xi, (m, e) in zip(xs, l):
+            ax2.text(xi, m + e + 1.5, f"{m:.0f}", ha="center", fontsize=7, color=INK)
+    ax2.bar(x + 1.5 * w, [0, 0], w, color="none", edgecolor=ORANGE, hatch="///", label="best prompt (running)")
     for i in range(2):
-        ax2.text(i - w, b0[i] + 1.5, f"{b0[i]:.0f}", ha="center", fontsize=7.5, color=INK)
-        ax2.text(i, l[i][0] + l[i][1] + 1.5, f"{l[i][0]:.0f}", ha="center", fontsize=7.5, color=INK)
-        ax2.text(i + w, 3, "?", ha="center", fontsize=8, color=ORANGE)
+        ax2.text(i + 1.5 * w, 3, "?", ha="center", fontsize=8, color=ORANGE)
     ax2.set_xticks(x, labels, fontsize=7.6)
     ax2.tick_params(axis="x", length=0)
-    ax2.set_ylim(0, 118)
+    ax2.set_ylim(0, 125)
     ax2.set_yticks([0, 20, 40, 60, 80, 100])
     ax2.set_ylabel("% of kept paraphrases / tweets")
-    ax2.legend(fontsize=6.2, frameon=False, loc="upper center", ncol=3, handlelength=1.2, columnspacing=0.8)
+    ax2.legend(fontsize=6.2, frameon=False, loc="upper center", ncol=2, handlelength=1.2, columnspacing=0.8)
     ax2.set_title("same answer after rewording?", fontsize=8.5, color=INK)
     fig.tight_layout()
     fig.savefig(RES / "step4bc" / "slide4b_para.png", dpi=220)
@@ -121,37 +131,44 @@ def fig_4b(plt):
 
 def fig_4c(plt):
     rep = json.load(open(RES / "step4bc" / "report.json"))
-    conds = [("stress_typos", "typos (10%)", GREY), ("stress_dehashtag", "# removed,\nwords kept", GREY),
-             ("stress_no_location", "no '@ Place'", BLUE), ("stress_no_hashtags", "no hashtags", BLUE),
-             ("stress_no_cues", "no '@ Place',\nno hashtags", ORANGE)]
-    fig, (ax, ax2) = plt.subplots(1, 2, figsize=(6.2, 2.9), gridspec_kw={"width_ratios": [1, 1]})
+    conds = [("stress_typos", "typos (10%)"), ("stress_dehashtag", "# removed,\nwords kept"),
+             ("stress_no_location", "no '@ Place'"), ("stress_no_hashtags", "no hashtags"),
+             ("stress_no_cues", "no '@ Place',\nno hashtags")]
+    fig, (ax, ax2) = plt.subplots(1, 2, figsize=(6.2, 2.9), gridspec_kw={"width_ratios": [1.1, 1]})
     y = np.arange(len(conds))[::-1]
-    d = [seeds(rep, c, "delta") for c, *_ in conds]
-    ax.barh(y, [m for m, _ in d], height=0.55, color=[c for *_, c in conds])
-    ax.errorbar([m for m, _ in d], y, xerr=[e for _, e in d], fmt="none", color=MUTED, lw=1, capsize=2)
-    for yi, (m, e) in zip(y, d):
-        ax.text(m - e - 0.05, yi, f"{m:+.1f}", ha="right", va="center", fontsize=7.5, color=INK)
+    h = 0.26
+    for j, (sysn, lab, col) in enumerate(SYS):
+        d = [seeds(rep, c, "delta", sysn) for c, _ in conds]
+        ys = y + (1 - j) * h
+        ax.barh(ys, [m for m, _ in d], height=h, color=col, label=lab)
+        if any(e for _, e in d):
+            ax.errorbar([m for m, _ in d], ys, xerr=[e for _, e in d], fmt="none", color=MUTED, lw=0.8, capsize=1.5)
     ax.axvline(0, color=MUTED, lw=0.8)
-    ax.set_yticks(y, [l for _, l, _ in conds], fontsize=7.6)
-    ax.set_xlim(-1.8, 0.3)
+    ax.set_yticks(y, [l for _, l in conds], fontsize=7.4)
+    ax.set_xlim(-2.2, 0.6)
     ax.grid(axis="x", color="#e6e5df")
     ax.grid(axis="y", visible=False)
-    ax.set_xlabel("Δ macro-F1, LoRA 10k (points, ±sd)")
+    ax.set_xlabel("Δ macro-F1 (points, ±sd over seeds)")
     ax.set_title("overall: small drops", fontsize=8.5, color=INK)
 
     emo = ["📷", "📸", "🎄", "🇺🇸"]
     names = ["camera", "camera\nflash", "tree", "US flag"]
     x = np.arange(4)
-    vals = [100 * np.nanmean([rep["stress_no_cues"][s].get("cue_f1_delta", {}).get(e, np.nan)
-                              for s in ("lora_r16_attn_mlp", "lora_r16_attn_mlp_s1", "lora_r16_attn_mlp_s2")]) for e in emo]
-    ax2.bar(x, vals, width=0.55, color=[ORANGE if v < -2 else GREY for v in vals])
-    for i, v in enumerate(vals):
-        ax2.text(i, v + (0.4 if v >= 0 else -0.4), (f"{v:+.0f}" if round(v) else "0"), ha="center", va="bottom" if v >= 0 else "top", fontsize=7.5, color=INK)
+    w = 0.26
+    for j, (sysn, lab, col) in enumerate(SYS):
+        names_s = {"p2_gru": ["p2_gru_s0", "p2_gru_s1", "p2_gru_s2"], "p1_bow": ["p1_bow"]}.get(sysn, [sysn, sysn + "_s1", sysn + "_s2"])
+        vals = [100 * np.nanmean([rep["stress_no_cues"][s]["cue_f1_delta"][e] for s in names_s if s in rep["stress_no_cues"]]) for e in emo]
+        xs = x + (j - 1) * w
+        ax2.bar(xs, vals, w, color=col, label=lab)
+        for xi, v in zip(xs, vals):
+            if abs(v) >= 4:
+                ax2.text(xi, v + (0.4 if v >= 0 else -0.4), f"{v:+.0f}", ha="center", va="bottom" if v >= 0 else "top", fontsize=6.8, color=INK)
     ax2.axhline(0, color=MUTED, lw=0.8)
     ax2.set_xticks(x, names, fontsize=7.6)
     ax2.tick_params(axis="x", length=0)
-    ax2.set_ylim(-9, 5)
+    ax2.set_ylim(-16, 8)
     ax2.set_ylabel("Δ F1 of that emoji (points)")
+    ax2.legend(fontsize=6.5, frameon=False, loc="lower left", handlelength=1.0)
     ax2.set_title("both cues removed: cue emojis", fontsize=8.5, color=INK)
     fig.tight_layout()
     fig.savefig(RES / "step4bc" / "slide4c_stress.png", dpi=220)

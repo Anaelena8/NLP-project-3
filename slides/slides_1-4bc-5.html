@@ -70,7 +70,7 @@ out of domain: best prompt Instagram 8.2 (−28%), YouTube 8.5 (−25%)</div>
 
 <!-- ============================== slide 4b ============================== -->
 <section class="slide">
-  <h1><span class="n">4b</span>Paraphrases: the same F1, but different answers</h1>
+  <h1><span class="n">4b</span>Paraphrases: the LLM keeps its answers, P1/P2 don't</h1>
   <div class="rule"></div>
   <div class="left">
     <p>400 test tweets (20 per emoji) × 3 rewrites by Qwen2.5-3B-Instruct: keep meaning, tone, names, @user; add no emoji</p>
@@ -86,23 +86,24 @@ out of domain: best prompt Instagram 8.2 (−28%), YouTube 8.5 (−25%)</div>
     </ul>
     <p>Impact (each paraphrase vs. the same system on its original):</p>
     <ul>
-      <li>LoRA's macro-F1 doesn't move (10.1 → 10.2), but <b>1 in 5 answers changes</b>; for 29% of tweets the 3 rewrites don't all agree</li>
-      <li>errors swap places rather than grow: the average hides it</li>
-      <li>0-shot flips half its answers (near chance, so close to noise)</li>
+      <li>P1 and P2 lose ~4 points and change half or more of their answers: they match words, and rewording changes the words</li>
+      <li>LoRA's F1 doesn't move and <b>82% of answers stay</b>: pretraining knows that different words can mean the same</li>
+      <li>still 1 in 5 LoRA answers changes; errors swap places, the average hides it</li>
     </ul>
     <p>Caveat: the paraphraser is a bigger Qwen, so its wording may suit our Qwen classifiers</p>
   </div>
   <div class="right">
     <img src="../results/step4bc/slide4b_para.png" alt="Paraphrase quality and consistency">
     <div class="box" style="margin-top: 10px;">977 kept paraphrases       F1 orig  F1 para   Δ F1     unchanged  all agree
+P1 bag-of-words              18.8     14.5    −4.3         37%       19%
+P2 GRU (3 seeds)             23.9     20.1    −3.8±0.5   49%±2     31%±2
 Qwen 0-shot                   2.2      2.2    +0.0         51%       33%
 Qwen + LoRA 10k (3 seeds)    10.1     10.2    +0.1±1.2   82%±3     71%±5
 Qwen best prompt             (running)
-
-LoRA = the step-2 setting retrained in our Colab: 12.2 / 13.2 / 9.9
-on test vs. 12.3 / 13.2 / 10.3 before (reproduces)</div>
+LoRA = step-2 setting retrained in our Colab (reproduces: 12.2 / 13.2 / 9.9
+on test vs. 12.3 / 13.2 / 10.3); P1 CI of Δ: [−6.8, −1.9]</div>
   </div>
-  <div class="footer">NLP1 Project 3 · TweetEval emoji · code: p3/&nbsp; (paraphrase_build.py, robustness.py, robustness_report.py)</div>
+  <div class="footer">NLP1 Project 3 · TweetEval emoji · code: p3/&nbsp; (paraphrase_build.py, robustness.py, ood_baselines.py, robustness_report.py)</div>
 </section>
 
 <!-- ============================== slide 4c ============================== -->
@@ -118,28 +119,28 @@ on test vs. 12.3 / 13.2 / 10.3 before (reproduces)</div>
     <p>Set-up: 5 copies of the 2k test tweets, paired row by row</p>
     <ul>
       <li>remove the check-in · remove hashtags · remove both</li>
-      <li>controls: drop only the <b>#</b> (words kept) · typos in 10% of words (no information removed)</li>
-      <li>F1 change, answers unchanged, F1 change of the cue emojis 📷 📸 🎄 🇺🇸</li>
+      <li>controls: drop only the <b>#</b> (words kept) · typos in 10% of words</li>
     </ul>
-    <p>What we saw (LoRA 10k, 3 seeds):</p>
+    <p>What we saw:</p>
     <ul>
-      <li>leans on the cues only a little: both removed −0.9 overall</li>
-      <li>the loss sits on the cue emojis: 🇺🇸 −7 (#usa, #4thofjuly), 📷 −3 (check-in)</li>
-      <li>dropping only the # changes nothing: it reads the hashtag <b>words</b>, not the format</li>
-      <li>typos barely matter (subword tokens cope); still 1 in 5 changed tweets gets a new answer</li>
+      <li>every system loses under 2 points overall; P2 the most once hashtags go (−1.5)</li>
+      <li>🇺🇸 is the hashtag emoji (#usa, #4thofjuly): P1 −13, P2 −6, LoRA −7</li>
+      <li>the check-in matters less than expected (📷 −3 at most)</li>
+      <li>LoRA changes the fewest answers: 80% unchanged on the tweets we touched vs. 56–57% for P1/P2</li>
+      <li>typos: P1's F1 holds (BPE subwords), but 31% of its touched answers change; LoRA 9%</li>
     </ul>
   </div>
   <div class="right">
     <img src="../results/step4bc/slide4c_stress.png" alt="Stress test results">
-    <div class="box" style="margin-top: 10px;">LoRA 10k (3 seeds)     changed   Δ F1       unchanged*   📷  📸  🎄  🇺🇸
-no "@ Place"             52%   −0.3±0.3     88%±5     −3  +1  +2  −2
-# removed, words kept    44%   −0.1±0.1     89%±3     −2   0   0   0
-no hashtags              44%   −0.5±0.2     81%±4      0   0  +1  −4
-no "@ Place", no #       77%   −0.9±0.5     80%±6     −3   0  +3  −7
-typos (10% of words)     52%   −0.2±0.1     91%±3     −1   0  −1   0
-* on the tweets the change touched     best prompt: (running)</div>
+    <div class="box" style="margin-top: 10px;">                       no "@ Place", no hashtags      typos (10% of words)
+                       Δ F1      unchanged*  🇺🇸     Δ F1      unchanged*
+P1 bag-of-words        −0.1        56%      −13     +0.1        69%
+P2 GRU (3 seeds)       −1.5±0.3    57%±3     −6     −0.6±0.3    78%±2
+Qwen + LoRA 10k (3)    −0.9±0.5    80%±6     −7     −0.2±0.1    91%±3
+* on the tweets the change touched (77% / 52% of tweets)
+all 5 conditions: results/step4bc/report.md   best prompt: (running)</div>
   </div>
-  <div class="footer">NLP1 Project 3 · TweetEval emoji · code: p3/&nbsp; (stress_build.py, robustness.py, robustness_report.py)</div>
+  <div class="footer">NLP1 Project 3 · TweetEval emoji · code: p3/&nbsp; (stress_build.py, robustness.py, ood_baselines.py, robustness_report.py)</div>
 </section>
 
 <!-- ============================== slide 5 ============================== -->
