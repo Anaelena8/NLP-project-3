@@ -78,6 +78,7 @@ def fig_step1(plt):
 
 P1C, P2C = "#c4c3bc", "#6f6e69"
 SYS = [("p1_bow", "P1 bag-of-words", P1C), ("p2_gru", "P2 GRU (3 seeds)", P2C), ("lora_r16_attn_mlp", "LoRA 10k (3 seeds)", BLUE)]
+SYS4 = SYS + [("prompt_best", "best prompt (step 1)", ORANGE)]
 
 
 def seeds(rep, cond, key, base="lora_r16_attn_mlp", sub=None):
@@ -106,7 +107,7 @@ def fig_4b(plt):
     labels = ["prediction\nunchanged", "all paraphrases\nagree"]
     x = np.arange(2)
     w = 0.2
-    for j, (sysn, lab, col) in enumerate(SYS):
+    for j, (sysn, lab, col) in enumerate(SYS4):
         l = [seeds(rep, "para_test", k, sysn) for k in ("consistency", "all_agree")]
         xs = x + (j - 1.5) * w
         ax2.bar(xs, [m for m, _ in l], w, color=col, label=lab)
@@ -114,9 +115,6 @@ def fig_4b(plt):
             ax2.errorbar(xs, [m for m, _ in l], yerr=[e for _, e in l], fmt="none", color=MUTED, lw=1, capsize=2)
         for xi, (m, e) in zip(xs, l):
             ax2.text(xi, m + e + 1.5, f"{m:.0f}", ha="center", fontsize=7, color=INK)
-    ax2.bar(x + 1.5 * w, [0, 0], w, color="none", edgecolor=ORANGE, hatch="///", label="best prompt (running)")
-    for i in range(2):
-        ax2.text(i + 1.5 * w, 3, "?", ha="center", fontsize=8, color=ORANGE)
     ax2.set_xticks(x, labels, fontsize=7.6)
     ax2.tick_params(axis="x", length=0)
     ax2.set_ylim(0, 125)
@@ -183,7 +181,7 @@ def fig_4bc(plt):
     fig, (ax, ax2) = plt.subplots(1, 2, figsize=(6.2, 2.9), gridspec_kw={"width_ratios": [1.25, 1]})
     x = np.arange(len(conds))
     w = 0.2
-    for j, (sysn, lab, col) in enumerate(SYS):
+    for j, (sysn, lab, col) in enumerate(SYS4):
         v = [seeds(rep, c, "consistency", sysn, sub) for c, _, sub in conds]
         xs = x + (j - 1.5) * w
         ax.bar(xs, [m for m, _ in v], w, color=col, label=lab)
@@ -191,9 +189,6 @@ def fig_4bc(plt):
             ax.errorbar(xs, [m for m, _ in v], yerr=[e for _, e in v], fmt="none", color=MUTED, lw=1, capsize=2)
         for xi, (m, e) in zip(xs, v):
             ax.text(xi, m + e + 1.5, f"{m:.0f}", ha="center", fontsize=6.8, color=INK)
-    ax.bar(x + 1.5 * w, [0] * 3, w, color="none", edgecolor=ORANGE, hatch="///", label="best prompt (running)")
-    for i in range(3):
-        ax.text(i + 1.5 * w, 3, "?", ha="center", fontsize=8, color=ORANGE)
     ax.set_xticks(x, [l for _, l, _ in conds], fontsize=7.2)
     ax.tick_params(axis="x", length=0)
     ax.set_ylim(0, 128)
@@ -203,19 +198,19 @@ def fig_4bc(plt):
     ax.set_title("same answer after the change?", fontsize=8.5, color=INK)
 
     y = np.arange(len(conds))[::-1]
-    h = 0.26
-    for j, (sysn, lab, col) in enumerate(SYS):
+    h = 0.2
+    for j, (sysn, lab, col) in enumerate(SYS4):
         d = [seeds(rep, c, "delta", sysn) for c, _, _ in conds]
-        ys = y + (1 - j) * h
+        ys = y + (1.5 - j) * h
         ax2.barh(ys, [m for m, _ in d], height=h, color=col)
         if any(e for _, e in d):
             ax2.errorbar([m for m, _ in d], ys, xerr=[e for _, e in d], fmt="none", color=MUTED, lw=0.8, capsize=1.5)
         for yi, (m, e) in zip(ys, d):
-            if m < -1:
-                ax2.text(m - e - 0.1, yi, f"{m:+.1f}", ha="right", va="center", fontsize=6.6, color=INK)
+            if abs(m) > 1:
+                ax2.text(m - e - 0.1 if m < 0 else m + e + 0.1, yi, f"{m:+.1f}", ha="right" if m < 0 else "left", va="center", fontsize=6.6, color=INK)
     ax2.axvline(0, color=MUTED, lw=0.8)
     ax2.set_yticks(y, ["paraphrased", "no cues", "typos"], fontsize=7.4)
-    ax2.set_xlim(-6.2, 1.2)
+    ax2.set_xlim(-6.2, 2.8)
     ax2.grid(axis="x", color="#e6e5df")
     ax2.grid(axis="y", visible=False)
     ax2.set_xlabel("Δ macro-F1 (points, ±sd)")

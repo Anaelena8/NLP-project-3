@@ -71,7 +71,7 @@ out of domain: best prompt Instagram 8.2 (−28%), YouTube 8.5 (−25%)</div>
 
 <!-- ============================== slide 4bc ============================== -->
 <section class="slide">
-  <h1><span class="n">4b, 4c</span>Paraphrases and cues: the LLM keeps its answers</h1>
+  <h1><span class="n">4b, 4c</span>Paraphrases and cues: only LoRA keeps its answers</h1>
   <div class="rule"></div>
   <div class="left">
     <p>4b paraphrases: 400 test tweets (20 per emoji) × 3 rewrites by Qwen2.5-3B-Instruct (DIPPER doesn't fit a T4)</p>
@@ -86,9 +86,9 @@ out of domain: best prompt Instagram 8.2 (−28%), YouTube 8.5 (−25%)</div>
     <p>Results (each system against itself on the original):</p>
     <ul>
       <li>rewording breaks P1/P2: −4 points, only 37–49% same answers; LoRA: F1 unchanged, <b>82%</b> same</li>
-      <li>cues: every system loses under 2 points; 🇺🇸 relies on hashtags most (P1 −13, P2 −6, LoRA −7)</li>
-      <li>on every edit LoRA changes the fewest answers; typos: P1's F1 holds (BPE) but 31% of its answers move</li>
-      <li>still, 1 in 5 LoRA answers changes when the meaning doesn't → question 5</li>
+      <li>best prompt: F1 holds, but only 49% same answers, like P2: its 40 examples are picked by word overlap (TF-IDF), so new words → new examples → new answer</li>
+      <li>cues: every system loses under 2 points; 🇺🇸 relies on hashtags most (P1 −13, LoRA −7)</li>
+      <li>LoRA changes the fewest answers on every edit, yet 1 in 5 still flips → question 5</li>
     </ul>
     <p>Caveat: the paraphraser is a bigger Qwen; its wording may suit our Qwen classifier</p>
   </div>
@@ -99,7 +99,7 @@ out of domain: best prompt Instagram 8.2 (−28%), YouTube 8.5 (−25%)</div>
 P1 bag-of-words        −4.3      37%       −0.1      56%       +0.1      69%
 P2 GRU (3 seeds)       −3.8      49%       −1.5      57%       −0.6      78%
 Qwen + LoRA 10k (3)    +0.1      82%       −0.9      80%       −0.2      91%
-Qwen best prompt       (running)
+Qwen best prompt       +1.3      49%       +0.3      59%       +0.2      73%
 * on the tweets the edit touched (77% / 52%); all 5 edits: results/step4bc/report.md
 LoRA = step-2 setting retrained in our Colab (reproduces Ana-Elena's 10k scores)</div>
   </div>
