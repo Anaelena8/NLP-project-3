@@ -73,6 +73,24 @@
   "base_0shot": {
    "label": "Qwen 0.5B, 0-shot",
    "seeds": 1,
+   "ood_instagram": {
+    "f1_mean": 0.014817025505751225,
+    "f1_sd": null,
+    "ci95_seed0": [
+     0.007356014200546348,
+     0.022737316947714758
+    ],
+    "accuracy_mean": 0.028
+   },
+   "ood_youtube": {
+    "f1_mean": 0.01500385668208877,
+    "f1_sd": null,
+    "ci95_seed0": [
+     0.00435984905283151,
+     0.02802246097759557
+    ],
+    "accuracy_mean": 0.014
+   },
    "test": {
     "f1_mean": 0.012741317293162201,
     "f1_sd": null,
@@ -90,6 +108,24 @@
   "lora_r16_attn_mlp": {
    "label": "Qwen + LoRA, 10k tweets",
    "seeds": 3,
+   "ood_instagram": {
+    "f1_mean": 0.0772395153059358,
+    "f1_sd": 0.020074656036163027,
+    "ci95_seed0": [
+     0.04971044926608868,
+     0.12514297825718987
+    ],
+    "accuracy_mean": 0.18266666666666667
+   },
+   "ood_youtube": {
+    "f1_mean": 0.09910471244580281,
+    "f1_sd": 0.009012697328306873,
+    "ci95_seed0": [
+     0.08578998884137413,
+     0.15245641756251876
+    ],
+    "accuracy_mean": 0.628
+   },
    "test": {
     "f1_mean": 0.1193048150706854,
     "f1_sd": 0.014855478186455372,
@@ -103,6 +139,41 @@
    "infer_s_per_1k": 23.5,
    "trainable": 8798208,
    "hardware": "Tesla T4"
+  },
+  "lora_r16_attn_mlp_full": {
+   "label": "Qwen + LoRA, 45k tweets",
+   "seeds": 1,
+   "ood_instagram": {
+    "f1_mean": 0.14700107296856263,
+    "f1_sd": null,
+    "ci95_seed0": [
+     0.10674043514896132,
+     0.18115255912757447
+    ],
+    "accuracy_mean": 0.264
+   },
+   "ood_youtube": {
+    "f1_mean": 0.14455366828487604,
+    "f1_sd": null,
+    "ci95_seed0": [
+     0.11378568126189394,
+     0.2050450645246296
+    ],
+    "accuracy_mean": 0.626
+   },
+   "test": {
+    "f1_mean": 0.23090673244492682,
+    "f1_sd": null,
+    "ci95_seed0": [
+     0.21415012317655152,
+     0.24705972841607898
+    ],
+    "accuracy_mean": 0.376
+   },
+   "train_min": 41.0,
+   "infer_s_per_1k": 23.0,
+   "trainable": 8798208,
+   "hardware": "Tesla T4"
   }
  },
  "paired": {
@@ -114,6 +185,94 @@
    ],
    "p_a_better": 1.0
   },
+  "lora_r16_attn_mlp vs base_0shot (ood_instagram)": {
+   "diff": 0.07388690687814131,
+   "ci95": [
+    0.03369136642604869,
+    0.11324480117177693
+   ],
+   "p_a_better": 1.0
+  },
+  "lora_r16_attn_mlp vs base_0shot (ood_youtube)": {
+   "diff": 0.0942862221820266,
+   "ci95": [
+    0.06816810802543344,
+    0.1390595620772444
+   ],
+   "p_a_better": 1.0
+  },
+  "lora_r16_attn_mlp_full vs lora_r16_attn_mlp (test)": {
+   "diff": 0.10788738541811088,
+   "ci95": [
+    0.09132809635151871,
+    0.12485603458560678
+   ],
+   "p_a_better": 1.0
+  },
+  "lora_r16_attn_mlp_full vs lora_r16_attn_mlp (ood_instagram)": {
+   "diff": 0.05829714058467009,
+   "ci95": [
+    0.01643275823155286,
+    0.0991254815887257
+   ],
+   "p_a_better": 0.997
+  },
+  "lora_r16_attn_mlp_full vs lora_r16_attn_mlp (ood_youtube)": {
+   "diff": 0.03526358942076066,
+   "ci95": [
+    -0.0002842506014430525,
+    0.08279215759122574
+   ],
+   "p_a_better": 0.973
+  },
+  "lora_r16_attn_mlp_full vs p2_gru (test)": {
+   "diff": 0.010025775756852234,
+   "ci95": [
+    -0.009878294671699516,
+    0.029803662129377437
+   ],
+   "p_a_better": 0.849
+  },
+  "lora_r16_attn_mlp_full vs p2_gru (ood_instagram)": {
+   "diff": 0.0011356150194128112,
+   "ci95": [
+    -0.03694688390299644,
+    0.03952903040808404
+   ],
+   "p_a_better": 0.556
+  },
+  "lora_r16_attn_mlp_full vs p2_gru (ood_youtube)": {
+   "diff": 0.09585011377572925,
+   "ci95": [
+    0.06702433890962874,
+    0.1535120654058873
+   ],
+   "p_a_better": 1.0
+  },
+  "lora_r16_attn_mlp_full vs p1_bow (test)": {
+   "diff": 0.039263679135045915,
+   "ci95": [
+    0.018022149686307137,
+    0.058703904536951776
+   ],
+   "p_a_better": 1.0
+  },
+  "lora_r16_attn_mlp_full vs p1_bow (ood_instagram)": {
+   "diff": 0.014993103265087876,
+   "ci95": [
+    -0.03066409781071358,
+    0.06419081834657811
+   ],
+   "p_a_better": 0.77
+  },
+  "lora_r16_attn_mlp_full vs p1_bow (ood_youtube)": {
+   "diff": 0.05907622475689778,
+   "ci95": [
+    0.02737242307054405,
+    0.1171252312538486
+   ],
+   "p_a_better": 1.0
+  },
   "lora_r16_attn_mlp vs p1_bow (test)": {
    "diff": -0.06862370628306497,
    "ci95": [
@@ -121,6 +280,22 @@
     -0.049636358794437625
    ],
    "p_a_better": 0.0
+  },
+  "lora_r16_attn_mlp vs p1_bow (ood_instagram)": {
+   "diff": -0.04330403731958221,
+   "ci95": [
+    -0.08363019845125803,
+    0.005241544488440622
+   ],
+   "p_a_better": 0.04
+  },
+  "lora_r16_attn_mlp vs p1_bow (ood_youtube)": {
+   "diff": 0.023812635336137117,
+   "ci95": [
+    -0.004215018835010476,
+    0.06884623238808979
+   ],
+   "p_a_better": 0.957
   },
   "p2_gru vs p1_bow (test)": {
    "diff": 0.02923790337819368,
