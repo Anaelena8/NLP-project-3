@@ -35,9 +35,9 @@
   <h1><span class="n">1</span>Prompting: the examples matter, the wording doesn't</h1>
   <div class="rule"></div>
   <div class="left">
-    <p>Same model and answer format as LoRA: Qwen2.5-0.5B-Instruct, multiple choice A–T, score the 20 letters</p>
+    <p>Qwen2.5-0.5B-Instruct: the course model, fits a free T4, and the same base as LoRA, so 1 vs. 2 compares only how we adapt it</p>
     <ul>
-      <li>scoring = one forward pass, no sampling, never unparseable; generating the same prompt: 8.8% unusable answers</li>
+      <li>framing: multiple choice A–T, score the 20 letters: one pass, never unparseable (generating: 8.8% unusable)</li>
       <li>one change at a time on the 1k dev tweets, keep the winner (chart)</li>
     </ul>
     <p>What changed the score:</p>
@@ -53,6 +53,7 @@
       <li>ties LoRA on 10k (+0.9 [−0.7, +2.3] for LoRA), far below LoRA 45k (23.1) and P1/P2</li>
       <li>no training, but 40 examples per tweet: 147 s per 1k tweets, 6× LoRA</li>
     </ul>
+    <p>Not run (time): a 2nd model family (optional); emoji / name as answer options</p>
   </div>
   <div class="right">
     <img src="../results/step1/slide1_prompting.png" alt="Prompting experiments on dev">

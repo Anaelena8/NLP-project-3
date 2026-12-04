@@ -34,7 +34,7 @@ answer that, so it matters as much as the F1 numbers.
 | # | Item from the course notebook | Owner | Status |
 |---|---|---|---|
 | 0 | Shared setup (section 3): model, test subset, label format, `predict()` + `evaluate()` | **together** | ✅ code in `p3/common.py` (Pravallika: check section 3) |
-| 1 | 0-shot and few-shot prompting: instruction, number/order/choice of examples, sampling parameters, optionally a 2nd model family | Pravallika | ✅ results in `results/step1/` (framing emoji/name runs and other model families still to run) |
+| 1 | 0-shot and few-shot prompting: instruction, number/order/choice of examples, sampling parameters, optionally a 2nd model family | Pravallika | ✅ results in `results/step1/` (not run: emoji/name answer formats, optional 2nd model family) |
 | 2 | LoRA fine-tuning: why LoRA, hyperparameters, resource cost vs. F1 | **us** | ✅ |
 | 3 | Comparisons: one results table + figures (P1, P2, prompting, LoRA) with uncertainty and resource cost | **us** (Pravallika sends her numbers in the shared format) | ✅ incl. prompting (`results/step3/table.md`) |
 | 4a | Domain shift: find or build out-of-domain data, run all models | **us** | ✅ incl. the best prompt |
@@ -123,14 +123,14 @@ Full tables + figures: `results/step1/step1_summary.md`. Dev macro-F1 (points; �
 
 | Experiment (dev) | Settings → macro-F1 | Kept |
 |---|---|---|
-| framing (0-shot) | score letters 1.3 · generate letters 1.2 (8.8% unparseable) · emoji / name: *not run (out of memory, fixed; rerun pending)* | score letters (shared, = LoRA's format) |
+| framing (0-shot) | score letters 1.3 · generate letters 1.2 (8.8% unparseable) · emoji / name as answers: not run (out of memory on the T4; fixed too late to rerun) | score letters (shared, = LoRA's format) |
 | instruction (0-shot) | tutorial 1.3 · **minimal 2.5** · task 0.7 · detailed 1.8 | minimal |
 | k (balanced demos, inline) | 0: 2.5 · 1: 2.1 ± 0.5 · 5: 1.4 ± 0.3 · 10: 2.0 ± 0.3 · 20: 2.4 ± 0.7 · **40: 2.8 ± 0.1** | 40 |
 | choice (k = 40) | random 2.1 ± 0.6 · balanced 2.8 ± 0.1 · **similar (TF-IDF) 12.3 ± 3.1** | similar |
 | order | random 12.3 ± 3.1 · grouped by emoji 8.6 ± 0.9 · **most similar last 14.1** | most similar last |
 | style | inline in the system prompt 14.1 · **chat turns 20.1** | chat |
 | sampling (generate instead of score) | greedy 18.7 · T 0.3: 15.8 ± 0.8 · T 0.7: 12.2 ± 0.4 · T 1.0: 10.0 ± 0.2 (6% unparseable) · T 1.5: 4.6 ± 0.5 (50% unparseable) · T 1 + top-p 0.9: 10.6 ± 0.7 · 5 samples T 0.7 + vote: 12.9 | scoring (20.1) |
-| other models | *not run yet* | – |
+| other models | not run (optional; time) | – |
 
 Final setting `prompt_best`: Qwen 0.5B, minimal instruction, the 40 most similar training tweets as chat turns (most
 similar last), letters scored. It is deterministic (the seed picks nothing), so one run. **Test 11.4 [10.1, 12.8]**,
@@ -139,7 +139,8 @@ Instagram 8.2, YouTube 8.5 (`results/step3/table.md`). 147 s per 1k tweets on a 
 
 **Answers:**
 - *LLM:* Qwen2.5-0.5B-Instruct: the course model and our LoRA base, so prompting vs. LoRA compares two ways of adapting
-  one model; small enough to try ~70 prompt settings on a free T4. *(other families: not run yet)*
+  one model; small enough to try ~70 prompt settings on a free T4. A second model family of similar size (the notebook's optional
+  extension) was not run, for time; the code supports it (`models` experiment in `p3/prompting/sweep.py`).
 - *Framing:* multiple choice A–T, answered by scoring the 20 letters: never unparseable, no sampling, one forward pass.
   Generating and parsing the same prompt gives about the same 0-shot score (1.2 vs. 1.3) but 8.8% unusable answers.
   With the best prompt, greedy generation still loses 1.4 points to scoring (18.7 vs. 20.1).
