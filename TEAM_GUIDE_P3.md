@@ -183,8 +183,8 @@ and optimizer state, faster training, tiny files to save. The bet: the change ne
 
 | System | Test macro-F1 | 95% CI | Accuracy | Trainable params | Training | Inference |
 |---|---|---|---|---|---|---|
-| P1 bag-of-words + bigrams | 19.2 | [17.3, 20.9] | 25.9 | – (logistic regression) | 0.2 min, laptop CPU | ms |
-| P2 GRU, GloVe (3 seeds) | 21.6 ± 0.6 | [20.2, 23.7] | 23.3 | – | 1.7 min, laptop CPU | ms |
+| P1 bag-of-words + bigrams | 19.2 | [17.3, 20.9] | 25.9 | – (logistic regression) | 0.2 min, laptop CPU | fast on CPU (not timed) |
+| P2 GRU, GloVe (3 seeds) | 21.6 ± 0.6 | [20.2, 23.7] | 23.3 | – | 1.7 min, laptop CPU | fast on CPU (not timed) |
 | Qwen 0.5B, 0-shot | 1.3 | [0.9, 1.7] | 2.6 | 0 | – | 16 s / 1k tweets, T4 |
 | Qwen + LoRA, 10k tweets (3 seeds) | 11.9 ± 1.5 | [11.0, 13.4] | 28.6 | 8.8M | 9.2 min, T4 | 23 s / 1k tweets, T4 |
 | **Qwen + LoRA, 45k tweets** | **23.1** | [21.4, 24.7] | **37.6** | 8.8M | 41 min, T4 | 23 s / 1k tweets, T4 |
@@ -201,7 +201,7 @@ LoRA-45k − P1 **+3.9 [+1.8, +5.9]**; P2 − P1 +2.9 [+0.6, +5.1]; LoRA-10k −
   mostly answers the last letters (T, R, S, O), a position bias. Pravallika's step 1 will show whether better prompts
   or examples fix that.
 - **Cost:** ~25× the training time of the GRU on much stronger hardware (T4 GPU vs. laptop CPU), a 1 GB model, and
-  ~23 s per 1k tweets at inference vs. milliseconds. For a tie on tweets, that's hard to justify on F1 alone, which is
+  ~23 s per 1k tweets on a GPU at inference vs. a fraction of a second on CPU for P1/P2 (not timed precisely). For a tie on tweets, that's hard to justify on F1 alone, which is
   why step 4 matters.
 - **Display:** one dot plot with all systems × conditions (CIs on test) and one F1-vs-cost plot; the table has the
   rest.
@@ -338,7 +338,7 @@ Fill in the short answers once the results are in. Each of us should be able to 
 | What does the LoRA rank do? What did you pick and why? | Rank = width of the update = capacity. Rank 4 → 16 alone changed nothing; rank 16 on attention **and** MLP was best on dev (11.2 vs ~5). Picked that; then more data (45k) mattered far more than rank. |
 | What did fine-tuning cost vs. prompting, and was it worth it? | 41 min T4 training, 8.8M parameters, 10 GB GPU memory; 0-shot costs nothing but scores 1.3. LoRA: 23.1. *(add Pravallika's best prompt)* |
 | How did you handle experimental uncertainty? | 3 seeds (sd), 95% bootstrap CIs over tweets, paired bootstrap for A vs. B on the same tweets; tuning only on dev, test used once. |
-| Is the LLM better than P1 / P2? By how much, at what cost? | Better than P1 (+3.9), tied with P2 GRU (+1.0, CI [−1.0, +3.0]) on tweets, much higher accuracy (37.6 vs 23%). Costs ~25× the training time on a GPU and ~1000× slower inference. |
+| Is the LLM better than P1 / P2? By how much, at what cost? | Better than P1 (+3.9), tied with P2 GRU (+1.0, CI [−1.0, +3.0]) on tweets, much higher accuracy (37.6 vs 23%). Costs ~25× the training time, on a GPU, and much slower inference (23 s per 1k tweets on a T4). |
 | Where did the OOD data come from? How good is it? | Instagram captions (near shift) and YouTube comments (far shift), labelled like TweetEval (single emoji removed = label), 500 each. Noisy distant labels, YouTube skewed to 😂/❤ and partly non-English; small sets → wide CIs. |
 | How did you make the paraphrases? Did you check them? | |
 | Which models were most / least consistent across paraphrases? | |
