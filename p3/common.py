@@ -31,7 +31,7 @@ LETTERS = [chr(ord("A") + i) for i in range(20)]  # label i <-> letter A..T
 # ------------------------------------------------------------------------------------------
 
 def clean_leak(text):
-    return " ".join(text.replace("️", " ").split())
+    return " ".join(text.replace("\ufe0f", " ").split())
 
 
 def load_data():
@@ -160,7 +160,9 @@ def parse_letter(output):
 # ------------------------------------------------------------------------------------------
 
 def macro_f1(y, p):
-    return float(f1_score(y, p, average="macro", labels=list(range(20)), zero_division=0))
+    """Averaged over the emojis that occur in gold or predictions (sklearn's default); an emoji absent from both
+    (possible in small OOD sets) is skipped instead of counting as F1 = 0."""
+    return float(f1_score(y, p, average="macro", zero_division=0))
 
 
 def evaluate(y, p, n_boot=1000, seed=0):
