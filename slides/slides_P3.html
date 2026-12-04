@@ -25,22 +25,9 @@
          padding: 8px 10px; white-space: pre; color: #111; }
   .footer { position: absolute; left: 41px; top: 543px; font-size: 11.5px; color: var(--muted); }
   b { font-weight: bold; }
-  .title h2 { position: absolute; left: 48px; top: 170px; font-size: 40px; font-weight: bold; }
-  .title .sub { position: absolute; left: 48px; top: 232px; font-size: 20px; color: var(--muted); }
-  .title .who { position: absolute; left: 48px; top: 300px; font-size: 18px; }
-  .title .rule { top: 220px; }
 </style>
 </head>
 <body>
-
-<!-- ============================== title ============================== -->
-<section class="slide title">
-  <h2>NLP1 Project 3: which emoji? Asking an LLM</h2>
-  <div class="rule"></div>
-  <div class="sub">TweetEval emoji (20 classes, macro-F1) · Qwen2.5-0.5B-Instruct: prompting and LoRA vs. Projects 1 and 2</div>
-  <div class="who">Pravallika (1 prompting, 4b paraphrases, 4c stress test) · Ana-Elena (2 LoRA, 3 comparison, 4a domain shift) · 5 together</div>
-  <div class="footer">NLP1 Project 3 · code and results: github.com/Anaelena8/NLP-project-3</div>
-</section>
 
 <!-- ============================== slide 1 ============================== -->
 <section class="slide">
@@ -191,79 +178,41 @@ YouTube accuracy: LoRA 62.6 · P1 43.6 · GRU 29.2   (always 😂 = 52.0)</div>
   <div class="footer">NLP1 Project 3 · TweetEval emoji · code: p3/&nbsp; (ood_build.py, ood.py, ood_baselines.py, compare.py)</div>
 </section>
 
-<!-- ============================== slide 4b ============================== -->
+<!-- ============================== slide 4bc ============================== -->
 <section class="slide">
-  <h1><span class="n">4b</span>Paraphrases: the LLM keeps its answers, P1/P2 don't</h1>
+  <h1><span class="n">4b, 4c</span>Paraphrases and cues: the LLM keeps its answers</h1>
   <div class="rule"></div>
   <div class="left">
-    <p>400 test tweets (20 per emoji) × 3 rewrites by Qwen2.5-3B-Instruct: keep meaning, tone, names, @user; add no emoji</p>
+    <p>4b paraphrases: 400 test tweets (20 per emoji) × 3 rewrites by Qwen2.5-3B-Instruct (DIPPER doesn't fit a T4)</p>
     <ul>
-      <li>DIPPER (tutorial, 11B) doesn't fit a free T4</li>
+      <li>quality: embedding similarity ≥ 0.70, not identical, length ×0.5–2 → <b>977 of 1,200 kept</b>; median similarity 0.83 but only 53% of words kept: real rewording</li>
+      <li>emoji added by the paraphraser removed (26, would leak the label); hand check of 60 pairs: <i>to fill in</i></li>
     </ul>
-    <p>Did it work? Automatic check, then by hand:</p>
+    <p>4c cues: 52% of tweets end in a check-in "… @ Place", 44% have hashtags (#christmas → 🎄): shortcuts?</p>
     <ul>
-      <li>sentence-embedding similarity ≥ 0.70, not identical, length ×0.5–2 → <b>977 of 1,200 kept (81%)</b></li>
-      <li>real rewording: median similarity 0.83 but only 53% of words kept</li>
-      <li>26 added an emoji (removed: it would leak the label), 6 identical, 2 refusals</li>
-      <li>hand check, 60 pairs (meaning kept, emoji still fits, fluent): <i>to fill in</i></li>
+      <li>remove check-in / hashtags / both; controls: drop only the #, typos in 10% of words</li>
     </ul>
-    <p>Impact (each paraphrase vs. the same system on its original):</p>
+    <p>Results (each system against itself on the original):</p>
     <ul>
-      <li>P1 and P2 lose ~4 points and change half or more of their answers: they match words, and rewording changes the words</li>
-      <li>LoRA's F1 doesn't move and <b>82% of answers stay</b>: pretraining knows that different words can mean the same</li>
-      <li>still 1 in 5 LoRA answers changes; errors swap places, the average hides it</li>
+      <li>rewording breaks P1/P2: −4 points, only 37–49% same answers; LoRA: F1 unchanged, <b>82%</b> same</li>
+      <li>cues: every system loses under 2 points; 🇺🇸 relies on hashtags most (P1 −13, P2 −6, LoRA −7)</li>
+      <li>on every edit LoRA changes the fewest answers; typos: P1's F1 holds (BPE) but 31% of its answers move</li>
+      <li>still, 1 in 5 LoRA answers changes when the meaning doesn't → question 5</li>
     </ul>
-    <p>Caveat: the paraphraser is a bigger Qwen, so its wording may suit our Qwen classifiers</p>
+    <p>Caveat: the paraphraser is a bigger Qwen; its wording may suit our Qwen classifier</p>
   </div>
   <div class="right">
-    <img src="../results/step4bc/slide4b_para.png" alt="Paraphrase quality and consistency">
-    <div class="box" style="margin-top: 10px;">977 kept paraphrases       F1 orig  F1 para   Δ F1     unchanged  all agree
-P1 bag-of-words              18.8     14.5    −4.3         37%       19%
-P2 GRU (3 seeds)             23.9     20.1    −3.8±0.5   49%±2     31%±2
-Qwen 0-shot                   2.2      2.2    +0.0         51%       33%
-Qwen + LoRA 10k (3 seeds)    10.1     10.2    +0.1±1.2   82%±3     71%±5
-Qwen best prompt             (running)
-LoRA = step-2 setting retrained in our Colab (reproduces: 12.2 / 13.2 / 9.9
-on test vs. 12.3 / 13.2 / 10.3); P1 CI of Δ: [−6.8, −1.9]</div>
+    <img src="../results/step4bc/slide4bc_robustness.png" alt="Paraphrase and stress test results">
+    <div class="box" style="margin-top: 10px;">                       paraphrased (4b)    no cues (4c)        typos (4c)
+                       Δ F1   unchanged    Δ F1   unchanged*   Δ F1   unchanged*
+P1 bag-of-words        −4.3      37%       −0.1      56%       +0.1      69%
+P2 GRU (3 seeds)       −3.8      49%       −1.5      57%       −0.6      78%
+Qwen + LoRA 10k (3)    +0.1      82%       −0.9      80%       −0.2      91%
+Qwen best prompt       (running)
+* on the tweets the edit touched (77% / 52%); all 5 edits: results/step4bc/report.md
+LoRA = step-2 setting retrained in our Colab (reproduces Ana-Elena's 10k scores)</div>
   </div>
-  <div class="footer">NLP1 Project 3 · TweetEval emoji · code: p3/&nbsp; (paraphrase_build.py, robustness.py, ood_baselines.py, robustness_report.py)</div>
-</section>
-
-<!-- ============================== slide 4c ============================== -->
-<section class="slide">
-  <h1><span class="n">4c</span>Surface cues: does the model need the hashtags?</h1>
-  <div class="rule"></div>
-  <div class="left">
-    <p>Why: 52% of test tweets end in an Instagram check-in "… @ Place", 44% have hashtags</p>
-    <ul>
-      <li>P2's errors showed "@ Place" is a 📷/📸 shortcut; #christmas names 🎄 outright</li>
-      <li>realistic: cross-posted text loses the check-in, other platforms don't use hashtags</li>
-    </ul>
-    <p>Set-up: 5 copies of the 2k test tweets, paired row by row</p>
-    <ul>
-      <li>remove the check-in · remove hashtags · remove both</li>
-      <li>controls: drop only the <b>#</b> (words kept) · typos in 10% of words</li>
-    </ul>
-    <p>What we saw:</p>
-    <ul>
-      <li>every system loses under 2 points overall; P2 the most once hashtags go (−1.5)</li>
-      <li>🇺🇸 is the hashtag emoji (#usa, #4thofjuly): P1 −13, P2 −6, LoRA −7</li>
-      <li>the check-in matters less than expected (📷 −3 at most)</li>
-      <li>LoRA changes the fewest answers: 80% unchanged on the tweets we touched vs. 56–57% for P1/P2</li>
-      <li>typos: P1's F1 holds (BPE subwords), but 31% of its touched answers change; LoRA 9%</li>
-    </ul>
-  </div>
-  <div class="right">
-    <img src="../results/step4bc/slide4c_stress.png" alt="Stress test results">
-    <div class="box" style="margin-top: 10px;">                       no "@ Place", no hashtags      typos (10% of words)
-                       Δ F1      unchanged*  🇺🇸     Δ F1      unchanged*
-P1 bag-of-words        −0.1        56%      −13     +0.1        69%
-P2 GRU (3 seeds)       −1.5±0.3    57%±3     −6     −0.6±0.3    78%±2
-Qwen + LoRA 10k (3)    −0.9±0.5    80%±6     −7     −0.2±0.1    91%±3
-* on the tweets the change touched (77% / 52% of tweets)
-all 5 conditions: results/step4bc/report.md   best prompt: (running)</div>
-  </div>
-  <div class="footer">NLP1 Project 3 · TweetEval emoji · code: p3/&nbsp; (stress_build.py, robustness.py, ood_baselines.py, robustness_report.py)</div>
+  <div class="footer">NLP1 Project 3 · TweetEval emoji · code: p3/&nbsp; (paraphrase_build.py, stress_build.py, robustness.py, robustness_report.py)</div>
 </section>
 
 <!-- ============================== slide 5 ============================== -->

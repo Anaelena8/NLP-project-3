@@ -42,7 +42,7 @@ answer that, so it matters as much as the F1 numbers.
 | 4c | Our own stress test (e.g. typos, strip hashtags/mentions, adversarial words) | Pravallika | ✅ base, LoRA, P1, P2 (`results/step4bc/`); best prompt (running) to do |
 | 5 | Ideas to improve robustness + rationale for one | **together** | ✅ draft by Pravallika (selective prediction, evidence in `results/step5/`); Ana-Elena: read and agree |
 | ★ | Extra mile (optional): test one idea from 5 (e.g. chain-of-thought, selective prediction) | whoever has time | — skipped (optional) |
-| | Write-up / slides | both, each for own parts | ✅ full deck `slides/slides_P3.html` / `.pdf` (1–5); best-prompt 4b/4c numbers marked *to run* until the Colab run is back |
+| | Write-up / slides | both, each for own parts | ✅ full deck `slides/slides_P3.html` / `.pdf`, 6 slides (3 each); best-prompt 4b/4c numbers marked *running* until the Colab run is back |
 
 **Why this split:** steps 1 and 2 don't depend on each other, so they run in parallel. LoRA training is the heaviest piece
 (GPU time), so the extra stress test (4c) goes to Pravallika. We do the comparison (3) because we already have the
@@ -93,8 +93,8 @@ where possible, so every robustness result covers every model.
 | `p3/ood_baselines.py --sets ... --out ...` | P1/P2 on any data/*.jsonl set (added `--sets`/`--out` for 4b/4c) | us |
 | `p3/compare.py` | Step 3: table, paired bootstrap, figures → `results/step3/`; picks up every `results/*/preds/*.npz` (put step 1 results in `results/step1/`) | us |
 | `p3/selective.py` | Step 5 evidence from saved predictions (no GPU): abstain below a confidence threshold, flips by confidence, paraphrase vote → `results/step5/` | Pravallika |
-| `slides/slides_1-4bc-5.html` → `.pdf` | Pravallika's slides (1 prompting, 4b, 4c, 5), same design | Pravallika |
-| `slides/slides_P3.html` → `.pdf` | The full deck: title, 1, 2, 3, 4a, 4b, 4c, 5 (built from both slide files) | both |
+| `slides/slides_1-4bc-5.html` → `.pdf` | Pravallika's 3 slides (1 prompting, 4b + 4c robustness, 5), same design; figures from `p3/make_slide_figs_p.py` | Pravallika |
+| `slides/slides_P3.html` → `.pdf` | The full deck, 6 slides: 1, 2, 3, 4a, 4b + 4c, 5 (`python slides/build_deck.py` from both slide files) | both |
 | `slides/slides_2-4a.html` → `.pdf` | Our slides (2 LoRA, 3 comparison, 4a domain shift) in the P2 slide design; figures from `p3/make_slide_figs.py` + `p3/compare.py`. Re-print: Chrome `--headless --print-to-pdf` (command at the top of the HTML) | us |
 
 ---

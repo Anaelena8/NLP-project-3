@@ -2,7 +2,7 @@
 Slide figures for steps 1, 4b, 4c and 5, in the style of p3/make_slide_figs.py (step 2).
 
     python p3/make_slide_figs_p.py   -> results/step1/slide1_prompting.png, results/step4bc/slide4b_para.png,
-                                        results/step4bc/slide4c_stress.png, results/step5/slide5_selective.png
+                                        results/step4bc/slide4c_stress.png, results/step4bc/slide4bc_robustness.png, results/step5/slide5_selective.png
 """
 import json
 from pathlib import Path
@@ -175,6 +175,56 @@ def fig_4c(plt):
     plt.close(fig)
 
 
+def fig_4bc(plt):
+    """One figure for the combined 4b + 4c slide: answers unchanged and F1 change, per system and condition."""
+    rep = json.load(open(RES / "step4bc" / "report.json"))
+    conds = [("para_test", "paraphrased\n(4b)", None), ("stress_no_cues", "no '@ Place',\nno hashtags (4c)", "changed"),
+             ("stress_typos", "typos\n(4c control)", "changed")]
+    fig, (ax, ax2) = plt.subplots(1, 2, figsize=(6.2, 2.9), gridspec_kw={"width_ratios": [1.25, 1]})
+    x = np.arange(len(conds))
+    w = 0.2
+    for j, (sysn, lab, col) in enumerate(SYS):
+        v = [seeds(rep, c, "consistency", sysn, sub) for c, _, sub in conds]
+        xs = x + (j - 1.5) * w
+        ax.bar(xs, [m for m, _ in v], w, color=col, label=lab)
+        if any(e for _, e in v):
+            ax.errorbar(xs, [m for m, _ in v], yerr=[e for _, e in v], fmt="none", color=MUTED, lw=1, capsize=2)
+        for xi, (m, e) in zip(xs, v):
+            ax.text(xi, m + e + 1.5, f"{m:.0f}", ha="center", fontsize=6.8, color=INK)
+    ax.bar(x + 1.5 * w, [0] * 3, w, color="none", edgecolor=ORANGE, hatch="///", label="best prompt (running)")
+    for i in range(3):
+        ax.text(i + 1.5 * w, 3, "?", ha="center", fontsize=8, color=ORANGE)
+    ax.set_xticks(x, [l for _, l, _ in conds], fontsize=7.2)
+    ax.tick_params(axis="x", length=0)
+    ax.set_ylim(0, 128)
+    ax.set_yticks([0, 20, 40, 60, 80, 100])
+    ax.set_ylabel("answers unchanged (%)")
+    ax.legend(fontsize=6.1, frameon=False, loc="upper center", ncol=2, handlelength=1.2, columnspacing=0.8)
+    ax.set_title("same answer after the change?", fontsize=8.5, color=INK)
+
+    y = np.arange(len(conds))[::-1]
+    h = 0.26
+    for j, (sysn, lab, col) in enumerate(SYS):
+        d = [seeds(rep, c, "delta", sysn) for c, _, _ in conds]
+        ys = y + (1 - j) * h
+        ax2.barh(ys, [m for m, _ in d], height=h, color=col)
+        if any(e for _, e in d):
+            ax2.errorbar([m for m, _ in d], ys, xerr=[e for _, e in d], fmt="none", color=MUTED, lw=0.8, capsize=1.5)
+        for yi, (m, e) in zip(ys, d):
+            if m < -1:
+                ax2.text(m - e - 0.1, yi, f"{m:+.1f}", ha="right", va="center", fontsize=6.6, color=INK)
+    ax2.axvline(0, color=MUTED, lw=0.8)
+    ax2.set_yticks(y, ["paraphrased", "no cues", "typos"], fontsize=7.4)
+    ax2.set_xlim(-6.2, 1.2)
+    ax2.grid(axis="x", color="#e6e5df")
+    ax2.grid(axis="y", visible=False)
+    ax2.set_xlabel("Δ macro-F1 (points, ±sd)")
+    ax2.set_title("change in macro-F1", fontsize=8.5, color=INK)
+    fig.tight_layout()
+    fig.savefig(RES / "step4bc" / "slide4bc_robustness.png", dpi=220)
+    plt.close(fig)
+
+
 def fig_5(plt):
     sel = json.load(open(RES / "step5" / "selective.json"))
     fig, (ax, ax2) = plt.subplots(1, 2, figsize=(6.2, 2.9), gridspec_kw={"width_ratios": [1.1, 1]})
@@ -222,6 +272,7 @@ def main():
     fig_step1(plt)
     fig_4b(plt)
     fig_4c(plt)
+    fig_4bc(plt)
     fig_5(plt)
     print("ok")
 
