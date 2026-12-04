@@ -35,7 +35,7 @@ answer that, so it matters as much as the F1 numbers.
 |---|---|---|---|
 | 0 | Shared setup (section 3): model, test subset, label format, `predict()` + `evaluate()` | **together** | ✅ code in `p3/common.py` (Pravallika: check section 3) |
 | 1 | 0-shot and few-shot prompting: instruction, number/order/choice of examples, sampling parameters, optionally a 2nd model family | Pravallika | ⏳ |
-| 2 | LoRA fine-tuning: why LoRA, hyperparameters, resource cost vs. F1 | **us** | ⏳ code ready, running on Colab |
+| 2 | LoRA fine-tuning: why LoRA, hyperparameters, resource cost vs. F1 | **us** | ✅ |
 | 3 | Comparisons: one results table + figures (P1, P2, prompting, LoRA) with uncertainty and resource cost | **us** (Pravallika sends her numbers in the shared format) | ⏳ |
 | 4a | Domain shift: find or build out-of-domain data, run all models | **us** | ⏳ |
 | 4b | Paraphrase robustness: build paraphrases, check their quality, run all models | Pravallika | ⏳ |
@@ -120,14 +120,41 @@ each). LoRA freezes them and learns, for some weight matrices, a small low-rank 
 (e.g. rank 8: two thin matrices instead of a full one). Far fewer trainable parameters → much less memory for gradients
 and optimizer state, faster training, tiny files to save. The bet: the change needed for one task is "simple" (low-rank).
 
-**Plan:**
-- Sweep rank (e.g. 4 / 8 / 16 / 32), learning rate, epochs or training-set size, and which modules get LoRA (attention only vs. attention + MLP).
-- Log trainable parameters, peak GPU memory and time for every run.
-- Pick the final setting on dev; retrain with 3 seeds; evaluate once on the test subset.
+**Did:** (code `p3/lora.py`, run on a free Colab T4 with `colab/step2_lora.ipynb`; results in `results/step2/`)
 
-**Did:** *(fill in: sweep table with F1, memory, time)*
+- **Setup.** Qwen2.5-0.5B-Instruct, same multiple-choice prompt as prompting (options A–T). Loss = cross-entropy on the
+  one answer token only (the prompt itself is not trained on). Prediction = most likely of the 20 letters, so never
+  unparseable. AdamW, lr 2e-4, 5% warm-up then linear decay, batch 16, 1 epoch, LoRA alpha = 2 × rank, dropout 0.05, fp16.
+- **Sweep** (rank × where LoRA goes), 10k random training tweets, scored on the 1k dev subset:
 
-**Answers:** *(fill in)*
+| Setting | Dev macro-F1 | Trainable params | Train time (T4) | Peak GPU memory |
+|---|---|---|---|---|
+| base model, no training (0-shot) | 1.2 | 0 | – | 1.5 GB |
+| rank 4, attention (q, k, v, o) | 4.8 | 0.54M (0.11%) | 6.9 min | 8.1 GB |
+| rank 16, attention | 5.0 | 2.2M | 6.9 min | 8.1 GB |
+| rank 4, attention + MLP | 5.1 | 2.2M | 9.2 min | 10.2 GB |
+| **rank 16, attention + MLP** | **11.2** | 8.8M (1.8%) | 9.2 min | 10.3 GB |
+
+- **Best setting, 3 seeds, test subset (2k):** 12.3 / 13.2 / 10.3 → **11.9 ± 1.5**. Still undertrained: it predicted ❤
+  for 76% of tweets (❤ is 22% of the data) and the loss (~2.5) was barely below guessing by emoji frequency.
+- **Same setting on all 45k training tweets** (1 epoch, 2,813 steps, 41 min): **test 23.1 [21.4, 24.7]**,
+  accuracy 37.6%, dev 22.8. +10.8 points over 10k tweets (paired bootstrap [+9.1, +12.5]). Loss went down to 2.13.
+
+**Answers:**
+- **Why LoRA:** full fine-tuning of 494M parameters needs gradients + two Adam states for each (≈ 4× the model in
+  memory) and a full model copy per experiment. LoRA freezes the model and trains only 0.5–9M numbers: the whole
+  study fits a free 16 GB T4, each adapter file is a few MB, and the base model is shared.
+- **Rank and placement:** more capacity helped, but only the largest setting (rank 16 on attention + MLP) clearly moved.
+  Rank alone (4 → 16 on attention) changed nothing; adding the MLP layers to rank 16 doubled dev F1.
+  Placement costs more than rank: MLP adapters add 33% training time and 2 GB memory; rank barely changes either.
+- **Data was the bottleneck,** not LoRA's capacity: same setting, 4.5× the data → F1 roughly doubles (11.9 → 23.1).
+  With 10k tweets × 1 epoch the model mostly learned the label prior (always ❤).
+- **Trade-off we settled on:** rank 16, attention + MLP, all training data. 41 min on a T4 vs. 1.7 min CPU for the P2
+  GRU, for a tie in macro-F1 (+1.0, [−1.0, +3.0]) but much higher accuracy (37.6% vs ~23%).
+- **Not explored (time):** learning rate, more epochs, class-weighted loss (P2's fix for the ❤ bias), multiple seeds
+  for the 45k run.
+- **Per emoji (45k run):** strong on 🎄 71, 🇺🇸 58, 🔥 54, ❤ 49, 😂 46, ☀ 46; zero on 💕, 😘, 😉, 😁, 😜 (it never
+  predicts them). Rare, look-alike faces/hearts are where it fails, as in P1/P2.
 
 ### Step 3: comparisons (us, numbers from both)
 
