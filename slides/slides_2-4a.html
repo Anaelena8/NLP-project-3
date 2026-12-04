@@ -59,12 +59,13 @@
   </div>
   <div class="right">
     <img src="../results/step3/slide2_lora.png" alt="LoRA sweep and full data">
-    <div class="box" style="margin-top: 10px;">setting               trainable   train (T4)   GPU mem   dev F1
+    <div class="box" style="margin-top: 10px;">setting               trainable   train (T4)   GPU mem   dev F1*
 rank 4,  attention        0.54M      6.9 min     8.1 GB     4.8
 rank 16, attention        2.2M       6.9 min     8.1 GB     5.0
 rank 4,  attn + MLP       2.2M       9.2 min    10.2 GB     5.1
 rank 16, attn + MLP       8.8M       9.2 min    10.3 GB    11.2
   + all 45k tweets        8.8M      41.0 min    10.5 GB    22.8
+* seed 0 (chart: mean of 3 seeds)
 
 test F1 per emoji (45k):  🎄 71  🇺🇸 58  🔥 54  ❤ 49  😂 46  ☀ 46
                           💕 0   😘 0   😉 0   😁 0   😜 0</div>
