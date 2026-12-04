@@ -33,9 +33,9 @@ answer that, so it matters as much as the F1 numbers.
 
 | # | Item from the course notebook | Owner | Status |
 |---|---|---|---|
-| 0 | Shared setup (section 3): model, test subset, label format, `predict()` + `evaluate()` | **together** | ⏳ |
+| 0 | Shared setup (section 3): model, test subset, label format, `predict()` + `evaluate()` | **together** | ✅ code in `p3/common.py` (Pravallika: check section 3) |
 | 1 | 0-shot and few-shot prompting: instruction, number/order/choice of examples, sampling parameters, optionally a 2nd model family | Pravallika | ⏳ |
-| 2 | LoRA fine-tuning: why LoRA, hyperparameters, resource cost vs. F1 | **us** | ⏳ |
+| 2 | LoRA fine-tuning: why LoRA, hyperparameters, resource cost vs. F1 | **us** | ⏳ code ready, running on Colab |
 | 3 | Comparisons: one results table + figures (P1, P2, prompting, LoRA) with uncertainty and resource cost | **us** (Pravallika sends her numbers in the shared format) | ⏳ |
 | 4a | Domain shift: find or build out-of-domain data, run all models | **us** | ⏳ |
 | 4b | Paraphrase robustness: build paraphrases, check their quality, run all models | Pravallika | ⏳ |
@@ -55,31 +55,31 @@ where possible, so every robustness result covers every model.
 
 ---
 
-## 3. Shared setup: agree on this before anyone starts
+## 3. Shared setup (implemented in `p3/common.py`; change it only together)
 
 | Decision | What to fix | Our choice |
 |---|---|---|
-| Base LLM | Same instruct model for prompting **and** as the LoRA base, so the comparison is clean. Tutorial-sized (it must fit our GPU budget). Write down *why* (oral question for step 1). | *(fill in)* |
-| Test subset | LLM inference on the full test set is slow. One **stratified** subset (e.g. ~2k tweets, fixed seed), used by everyone, saved as a file. | *(fill in: size, seed, path)* |
-| Dev data | Subset of the validation set for choosing prompts / hyperparameters. **Never tune on the test subset.** | *(fill in)* |
-| Label format | How the 20 emojis are shown to the model (the emoji itself? a name? a letter A–T?) and how the answer is parsed. What happens when the output is unparseable (count it as wrong, and log how often it happens). | *(fill in)* |
-| `predict(texts) -> labels` | One function per system, same signature, so the step-4 tests can run any model. | *(fill in: file)* |
-| `evaluate(gold, pred)` | Macro-F1 + bootstrap 95% CI over the test subset, plus accuracy. Same code for every number we report. | *(fill in: file)* |
-| Predictions file | Same CSV format as P1/P2 `test_preds` (one row per tweet: id, gold, pred), one file per system × condition. | *(fill in: folder)* |
-| Resource log | For every run: GPU type, wall-clock time, peak memory, number of trainable parameters. Needed for step 3. | *(fill in: where we log it)* |
-| Seeds | Few-shot example choice and LoRA training: ≥ 3 seeds for the main settings, so we can report variance. | *(fill in)* |
+| Base LLM | Same instruct model for prompting **and** as the LoRA base, so the comparison is clean. Tutorial-sized (it must fit our GPU budget). Write down *why* (oral question for step 1). | **Qwen2.5-0.5B-Instruct** (`common.MODEL_ID`): the tutorial's model; fits a free Colab T4 for both inference and LoRA training. |
+| Test subset | LLM inference on the full test set is slow. One **stratified** subset (e.g. ~2k tweets, fixed seed), used by everyone, saved as a file. | **2,000** tweets of the official test set, stratified, seed 0 (rarest emoji: 40 tweets). Indices in `data/splits.json`, load with `common.load_subsets()`. Indices refer to the full test set, so P1/P2 predictions can be re-scored on it. |
+| Dev data | Subset of the validation set for choosing prompts / hyperparameters. **Never tune on the test subset.** | **1,000** tweets of the official validation set, stratified, seed 0 (`data/splits.json`). Training data (LoRA, few-shot examples): the official train set. |
+| Label format | How the 20 emojis are shown to the model (the emoji itself? a name? a letter A–T?) and how the answer is parsed. What happens when the output is unparseable (count it as wrong, and log how often it happens). | **Multiple choice, letters A–T**, each option shown as letter + emoji + name (`common.INSTRUCTION`), tutorial-style `Input: …\nAnswer:`. Few-shot examples go into the system prompt (`common.add_examples`, the tutorial's format). Default prediction = most likely of the 20 letter tokens (`common.score`): no sampling, never unparseable. For sampling experiments: generate and parse with `common.parse_letter` (−1 = unparseable, counted wrong). |
+| `predict(texts) -> labels` | One function per system, same signature, so the step-4 tests can run any model. | `common.load_model(adapter=None or path)` + `common.score(model, tok, texts, instruction)` → probabilities (n, 20); labels = `.argmax(1)`. Same call for base model, any prompt, any LoRA adapter. |
+| `evaluate(gold, pred)` | Macro-F1 + bootstrap 95% CI over the test subset, plus accuracy. Same code for every number we report. | `common.evaluate(y, pred)` (1000 bootstrap resamples) and `common.paired_bootstrap(y, pred_a, pred_b)` for comparing two systems on the same tweets. |
+| Predictions file | Same CSV format as P1/P2 `test_preds` (one row per tweet: id, gold, pred), one file per system × condition. | `common.save_preds(out, "<system>__<condition>", ids, gold, probs)` → `<out>/preds/<system>__<condition>.npz` (ids, gold, pred, probs), e.g. `fewshot_k5_s0__test`, `lora_r16_attn__ood`. `.npz` instead of CSV: keeps the probabilities (useful for selective prediction). |
+| Resource log | For every run: GPU type, wall-clock time, peak memory, number of trainable parameters. Needed for step 3. | `common.log_run(out, {...})` → one JSON line per run in `<out>/runs.jsonl` (GPU name added automatically; `common.peak_memory_gb()` for memory). |
+| Seeds | Few-shot example choice and LoRA training: ≥ 3 seeds for the main settings, so we can report variance. | Seeds 0, 1, 2. |
 
 ---
 
 ## 4. Which file does what (our code)
 
-*(fill in as files are created)*
-
 | File | What it does | Owner |
 |---|---|---|
-| | shared `predict` / `evaluate` / data loading | together |
-| | prompting experiments (step 1) | Pravallika |
-| | LoRA training + sweep (step 2) | us |
+| `p3/common.py` | Shared: data (same leak removal as P1/P2), fixed subsets, prompt, model loading, `score`, metrics, saving | together |
+| `data/splits.json` | The fixed dev (1k) and test (2k) subset indices | together |
+| *(Pravallika: add)* | prompting experiments (step 1) | Pravallika |
+| `p3/lora.py` | LoRA training (one run per call, resumable) + scoring; `--r 0` = base model 0-shot | us |
+| `colab/step2_lora.ipynb` | Runs all of step 2 on a free Colab T4: base 0-shot, 4-setting sweep, best × 3 seeds | us |
 | | domain-shift data + eval (4a) | us |
 | | paraphrase generation + eval (4b) | Pravallika |
 | | stress test (4c) | Pravallika |
@@ -198,7 +198,26 @@ Test the step-5 idea for real. *(fill in if we do it)*
 
 ## 6. How to run
 
-*(fill in once the code exists: environment, data download, one command per step, expected run time)*
+All GPU work runs on **Google Colab** (free T4 GPU), so our laptops stay usable. Results are saved to Google Drive
+(`MyDrive/nlp1-p3`); re-running skips finished runs, so a disconnect costs nothing.
+
+- **Step 2 (LoRA):** open https://colab.research.google.com/github/Anaelena8/NLP-project-3/blob/main/colab/step2_lora.ipynb →
+  *Runtime → Change runtime type → T4 GPU* → *Run all*. Downloads `results.zip` at the end.
+- **Your own notebook (e.g. prompting):** start with the first two cells of `colab/step2_lora.ipynb` (clone repo, install, mount Drive), then:
+
+```python
+import sys; sys.path.insert(0, "/content/NLP-project-3")
+from p3 import common as C
+sub = C.load_subsets()                       # {"dev": (texts, y, ids), "test": (...)}
+model, tok = C.load_model()                  # or C.load_model(adapter=".../adapters/lora_r16_attn")
+texts, y, ids = sub["dev"]
+instr = C.add_examples(C.INSTRUCTION, examples)   # examples = [(text, label), ...] from the train set; [] = 0-shot
+probs = C.score(model, tok, texts, instr)
+print(C.evaluate(y, probs.argmax(1)))
+C.save_preds(OUT, "fewshot_k5_s0__dev", ids, y, probs)
+```
+
+- **Locally (CPU only, no GPU needed):** `uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -r requirements.txt`
 
 ## 7. Things that went wrong (be honest about these in the oral)
 
