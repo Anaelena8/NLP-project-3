@@ -161,8 +161,10 @@ def parse_letter(output):
 
 def macro_f1(y, p):
     """Averaged over the emojis that occur in gold or predictions (sklearn's default); an emoji absent from both
-    (possible in small OOD sets) is skipped instead of counting as F1 = 0."""
-    return float(f1_score(y, p, average="macro", zero_division=0))
+    (possible in small OOD sets) is skipped instead of counting as F1 = 0. Unparseable answers (-1) count as wrong
+    but are not a 21st class (sklearn's default would add -1 to the average with F1 = 0)."""
+    labels = sorted((set(np.asarray(y).tolist()) | set(np.asarray(p).tolist())) - {-1})
+    return float(f1_score(y, p, labels=labels, average="macro", zero_division=0)) if labels else 0.0
 
 
 def evaluate(y, p, n_boot=1000, seed=0):

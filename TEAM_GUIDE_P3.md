@@ -34,7 +34,7 @@ answer that, so it matters as much as the F1 numbers.
 | # | Item from the course notebook | Owner | Status |
 |---|---|---|---|
 | 0 | Shared setup (section 3): model, test subset, label format, `predict()` + `evaluate()` | **together** | ✅ code in `p3/common.py` (Pravallika: check section 3) |
-| 1 | 0-shot and few-shot prompting: instruction, number/order/choice of examples, sampling parameters, optionally a 2nd model family | Pravallika | ⏳ |
+| 1 | 0-shot and few-shot prompting: instruction, number/order/choice of examples, sampling parameters, optionally a 2nd model family | Pravallika | ⏳ code ready (`p3/prompting/`, `colab/step1_prompting.ipynb`), to run on Colab |
 | 2 | LoRA fine-tuning: why LoRA, hyperparameters, resource cost vs. F1 | **us** | ⏳ code ready, running on Colab |
 | 3 | Comparisons: one results table + figures (P1, P2, prompting, LoRA) with uncertainty and resource cost | **us** (Pravallika sends her numbers in the shared format) | ⏳ |
 | 4a | Domain shift: find or build out-of-domain data, run all models | **us** | ⏳ |
@@ -77,7 +77,9 @@ where possible, so every robustness result covers every model.
 |---|---|---|
 | `p3/common.py` | Shared: data (same leak removal as P1/P2), fixed subsets, prompt, model loading, `score`, metrics, saving | together |
 | `data/splits.json` | The fixed dev (1k) and test (2k) subset indices | together |
-| *(Pravallika: add)* | prompting experiments (step 1) | Pravallika |
+| `p3/prompting/` | Step 1: prompt variants (`prompts.py`), label formats + parser (`labels.py`), scoring / generation (`llm.py`), one run (`run.py`), the experiments in order (`sweep.py`), tables + figures (`analyze.py`). Built on `common.py`: the default setting reproduces `base_0shot`. Details: `docs/step1_prompting.md` | Pravallika |
+| `colab/step1_prompting.ipynb` | Runs all of step 1 on a free Colab T4: smoke test, 8 experiments on dev, final setting (`prompt_best`) on test + OOD, 3 seeds | Pravallika |
+| `tests/test_prompting.py` | Offline tests of step 1 (tiny random model, CPU, ~15 s): `pip install pytest tokenizers && python -m pytest tests -q` | Pravallika |
 | `p3/lora.py` | LoRA training (one run per call, resumable) + scoring; `--r 0` = base model 0-shot | us |
 | `colab/step2_lora.ipynb` | Runs all of step 2 on a free Colab T4: base 0-shot, 4-setting sweep, best × 3 seeds | us |
 | | domain-shift data + eval (4a) | us |
@@ -203,6 +205,7 @@ All GPU work runs on **Google Colab** (free T4 GPU), so our laptops stay usable.
 
 - **Step 2 (LoRA):** open https://colab.research.google.com/github/Anaelena8/NLP-project-3/blob/main/colab/step2_lora.ipynb →
   *Runtime → Change runtime type → T4 GPU* → *Run all*. Downloads `results.zip` at the end.
+- **Step 1 (prompting):** same as step 2 with https://colab.research.google.com/github/Anaelena8/NLP-project-3/blob/main/colab/step1_prompting.ipynb → *Run all*. Downloads `step1_results.zip`: unzip into `results/step1/` and commit.
 - **Your own notebook (e.g. prompting):** start with the first two cells of `colab/step2_lora.ipynb` (clone repo, install, mount Drive), then:
 
 ```python

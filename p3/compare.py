@@ -23,6 +23,7 @@ RES = C.ROOT / "results"
 OUT = RES / "step3"
 CONDS = {"test": "Test (tweets)", "ood_instagram": "Instagram captions", "ood_youtube": "YouTube comments"}
 LABELS = {"p1_bow": "P1 bag-of-words + bigrams", "p2_gru": "P2 GRU, GloVe", "base_0shot": "Qwen 0.5B, 0-shot",
+          "prompt_best": "Qwen 0.5B, best prompt (step 1)",
           "lora_r16_attn_mlp": "Qwen + LoRA, 10k tweets", "lora_r16_attn_mlp_full": "Qwen + LoRA, 45k tweets"}
 ORDER = list(LABELS)
 COLORS = {"test": "#2a78d6", "ood_instagram": "#eb6834", "ood_youtube": "#1baf7a"}   # validated categorical slots 1-3
