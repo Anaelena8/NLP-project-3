@@ -141,7 +141,12 @@ def figures(rows):
             ax.annotate(f"{r['label']}\n({r['hardware']})", (r["train_min"], 100 * r["test"]["f1_mean"]),
                         textcoords="offset points", xytext=(8, -4), fontsize=8, color="#52514e")
         ax.set_xscale("log")
-        ax.set_xlabel("Training time (minutes, log scale)")
+        xs = [r["train_min"] for _, r in pts]
+        ax.set_xlim(min(xs) / 2, max(xs) * 6)                     # room for the labels right of the points
+        ticks = [t for t in (0.1, 0.3, 1, 3, 10, 30, 100) if min(xs) / 2 <= t <= max(xs) * 6]
+        ax.set_xticks(ticks, [f"{t:g}" for t in ticks])
+        ax.minorticks_off()
+        ax.set_xlabel("Training time (minutes, log scale; P1/P2 on a laptop CPU, LoRA on a T4 GPU)")
         ax.set_ylabel("Test macro-F1 (%)")
         ax.grid(color="#e8e7e1", lw=1)
         ax.set_axisbelow(True)

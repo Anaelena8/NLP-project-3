@@ -36,8 +36,8 @@ answer that, so it matters as much as the F1 numbers.
 | 0 | Shared setup (section 3): model, test subset, label format, `predict()` + `evaluate()` | **together** | ✅ code in `p3/common.py` (Pravallika: check section 3) |
 | 1 | 0-shot and few-shot prompting: instruction, number/order/choice of examples, sampling parameters, optionally a 2nd model family | Pravallika | ⏳ |
 | 2 | LoRA fine-tuning: why LoRA, hyperparameters, resource cost vs. F1 | **us** | ✅ |
-| 3 | Comparisons: one results table + figures (P1, P2, prompting, LoRA) with uncertainty and resource cost | **us** (Pravallika sends her numbers in the shared format) | ⏳ |
-| 4a | Domain shift: find or build out-of-domain data, run all models | **us** | ⏳ |
+| 3 | Comparisons: one results table + figures (P1, P2, prompting, LoRA) with uncertainty and resource cost | **us** (Pravallika sends her numbers in the shared format) | ✅ without prompting; re-run `p3/compare.py` once step 1 results are in `results/step1/` |
+| 4a | Domain shift: find or build out-of-domain data, run all models | **us** | ✅ (prompting systems: score them on `data/ood_*.jsonl` too) |
 | 4b | Paraphrase robustness: build paraphrases, check their quality, run all models | Pravallika | ⏳ |
 | 4c | Our own stress test (e.g. typos, strip hashtags/mentions, adversarial words) | Pravallika | ⏳ |
 | 5 | Ideas to improve robustness + rationale for one | **together** | ⏳ |
@@ -172,9 +172,39 @@ and optimizer state, faster training, tiny files to save. The bet: the change ne
 - Figure 1: F1 with CI bars per system. Figure 2: F1 vs. cost (log scale), to show the trade-off at a glance.
 - Paired comparison (bootstrap over the same tweets, or the course's Bayesian tools from `analysis.py`) for the key pairs: best prompting vs. LoRA, LoRA vs. P2 GRU.
 
-**Did:** *(fill in)*
+**Did:** (`p3/compare.py` → `results/step3/table.md`, `compare.json`, `fig_f1_conditions.png`, `fig_cost.png`)
 
-**Answers:** *(fill in)*
+- **Same tweets for everyone:** all systems scored on the same 2k test subset (and the same OOD sets).
+  P1 and P2 were retrained once on the full training set with their final settings (`p3/ood_baselines.py`; no models
+  had been saved). Check: on our subset they score as before (P1 19.2 vs. 19.4 for P1's 15-model vote, P2 21.6 vs. 23.5
+  for P2's 5-fold ensemble; single models are a little weaker than ensembles).
+- **Uncertainty, two ways:** spread over 3 training seeds (± = sd), and a 95% bootstrap CI over tweets. System A vs. B:
+  **paired** bootstrap on the same tweets (difference, its CI, P(A better)).
+
+| System | Test macro-F1 | 95% CI | Accuracy | Trainable params | Training | Inference |
+|---|---|---|---|---|---|---|
+| P1 bag-of-words + bigrams | 19.2 | [17.3, 20.9] | 25.9 | – (logistic regression) | 0.2 min, laptop CPU | ms |
+| P2 GRU, GloVe (3 seeds) | 21.6 ± 0.6 | [20.2, 23.7] | 23.3 | – | 1.7 min, laptop CPU | ms |
+| Qwen 0.5B, 0-shot | 1.3 | [0.9, 1.7] | 2.6 | 0 | – | 16 s / 1k tweets, T4 |
+| Qwen + LoRA, 10k tweets (3 seeds) | 11.9 ± 1.5 | [11.0, 13.4] | 28.6 | 8.8M | 9.2 min, T4 | 23 s / 1k tweets, T4 |
+| **Qwen + LoRA, 45k tweets** | **23.1** | [21.4, 24.7] | **37.6** | 8.8M | 41 min, T4 | 23 s / 1k tweets, T4 |
+| *Prompting (step 1)* | *Pravallika* | | | | | |
+
+Paired differences (macro-F1 points, test): LoRA-45k − P2 GRU **+1.0 [−1.0, +3.0]**, P(better) 0.85;
+LoRA-45k − P1 **+3.9 [+1.8, +5.9]**; P2 − P1 +2.9 [+0.6, +5.1]; LoRA-10k − 0-shot +11.0 [+9.7, +12.2].
+
+**Answers:**
+- **LLM vs. P1/P2 in domain:** fine-tuned Qwen beats P1 clearly and **ties** P2 on macro-F1 (the CI of the
+  difference includes 0). It is much more accurate (37.6% vs. 23–26%): it gets the frequent emojis right more often,
+  while P2's class-weighted loss trades accuracy for rare emojis.
+- **0-shot is useless here** (1.3, below the ~5 of random guessing): a 0.5B model can't use a 20-option list; it
+  mostly answers the last letters (T, R, S, O), a position bias. Pravallika's step 1 will show whether better prompts
+  or examples fix that.
+- **Cost:** ~25× the training time of the GRU on much stronger hardware (T4 GPU vs. laptop CPU), a 1 GB model, and
+  ~23 s per 1k tweets at inference vs. milliseconds. For a tie on tweets, that's hard to justify on F1 alone, which is
+  why step 4 matters.
+- **Display:** one dot plot with all systems × conditions (CIs on test) and one F1-vs-cost plot; the table has the
+  rest.
 
 ### Step 4: what do LLMs do that P1/P2 can't?
 
@@ -182,12 +212,43 @@ and optimizer state, faster training, tiny files to save. The bet: the change ne
 
 **Asked:** how did you get out-of-domain data (or construct it)? Motivate the choice, be critical about its quality. What did you observe?
 
-**Plan / options:**
-- Tweets from a different time or topic, or emoji-labelled text that isn't from Twitter (e.g. other social media, comments).
-- If nothing suitable exists: build a small set (e.g. 200–300 items), document how, and check a sample by hand.
-- Run all systems; report the **drop** from in-domain to OOD, not only the OOD score.
+**Data** (`p3/ood_build.py` → `data/ood_instagram.jsonl`, `data/ood_youtube.jsonl`, 500 posts each):
+- **Same labelling as TweetEval:** keep a post only if its **only** emoji is one of our 20 (repeats allowed), remove
+  the emoji, it becomes the label. Posts with any other emoji, skin tones or combined emojis are dropped; ≥ 3 words left.
+- **Instagram captions** (`prakhars/instagram_captions`, 14k captions → 500): a *near* shift. Other platform, captions
+  under photos (food, fashion, travel, celebrities), longer (median 15 words) and with more hashtags. Labels spread
+  over all 20 emojis (❤ 18%, 😍 18%, ✨ 11%).
+- **YouTube comments** (`AmaanP314/youtube-comment-sentiment`, first 209k comments of 1M → 500): a *far* shift.
+  Replies to videos (sports, tech, music, news), short (median 10 words), some not in English. Labels very skewed:
+  😂 52%, ❤ 29%; 📷, ☀, 🎄, 📸 never occur.
+- **Quality, honestly:** distant labels are noisy (the emoji the author chose, not "the right" one), same as TweetEval
+  itself. We read samples: labels look plausible, no leftover emoji, but YouTube has some non-English comments and the
+  first 209k comments come from a limited set of videos. With 500 posts, rare emojis have only a few examples, so OOD
+  scores have wide CIs (±4 points), and YouTube macro-F1 is driven by 😂/❤. Report accuracy next to F1.
 
-**Did:** *(fill in)*
+**Results** (macro-F1; drop from test in brackets):
+
+| System | Test | Instagram | YouTube | Relative drop Insta / YT |
+|---|---|---|---|---|
+| P1 bag-of-words | 19.2 | 13.2 (−6.0) | 8.5 (−10.6) | −31% / −55% |
+| P2 GRU (3 seeds) | 21.6 | 12.3 ± 2.1 (−9.2) | 4.9 ± 0.3 (−16.6) | −43% / −77% |
+| Qwen 0-shot | 1.3 | 1.5 | 1.5 | – |
+| Qwen + LoRA 10k (3 seeds) | 11.9 | 7.7 ± 2.0 (−4.2) | 9.9 ± 0.9 (−2.0) | −35% / −17% |
+| **Qwen + LoRA 45k** | **23.1** | **14.7** (−8.4) | **14.5** (−8.6) | **−36% / −37%** |
+
+Paired, LoRA-45k vs. P2 GRU: Instagram +0.1 [−3.7, +4.0] (tie), **YouTube +9.6 [+6.7, +15.4]**; vs. P1: Instagram
++1.5 [−3.1, +6.4] (tie), **YouTube +5.9 [+2.7, +11.7]**. Accuracy on YouTube: LoRA 62.6%, P1 43.6%, GRU 29.2%
+(always answering 😂 would give 52%).
+
+**Answers:**
+- **Every system drops a lot out of domain.** Emoji use is platform-specific, so some drop is expected, not a bug.
+- **Near shift (Instagram): no real difference** between LoRA, P1 and P2 (all ~12–15, CIs overlap).
+- **Far shift (YouTube): the LLM holds up much better.** Its drop is the same on both sets (~8.5 points, −37%),
+  while P2 collapses (−77%, below P1). GRU + GloVe Twitter learned tweet-specific patterns; Qwen's pretraining on
+  varied web text (comments, forums, other languages) carries over. **This is the "something earlier approaches can't
+  do" for step 4:** similar in domain, more robust far from it.
+- **Caveat:** part of YouTube's accuracy gap comes from LoRA predicting ❤/😂 often, which matches YouTube's skew; but
+  macro-F1 (which punishes that) shows the same ranking, so it's not only the prior.
 
 #### 4b. Paraphrase robustness (Pravallika)
 
@@ -250,7 +311,19 @@ C.save_preds(OUT, "fewshot_k5_s0__dev", ids, y, probs)
 
 ## 7. Things that went wrong (be honest about these in the oral)
 
-*(fill in as we go: compute cuts, bugs, data problems, anything we'd do differently)*
+- **Laptop vs. GPU:** the first LoRA test on the M4 made the laptop unusable (and the 1 GB model download was very
+  slow), so all LLM work moved to a free Colab T4. P1/P2 retraining stayed on the laptop CPU (2 threads, low priority).
+- **Undertrained first LoRA runs:** the sweep used 10k tweets × 1 epoch to fit the time; all settings mostly predicted ❤.
+  One extra run on all 45k tweets doubled macro-F1. So the sweep compares settings in a low-data regime; the
+  rank/placement conclusions might differ with full data (no time to re-sweep). The 45k run has only 1 seed.
+- **Not tuned:** learning rate, epochs, class-weighted loss. P2 used class weights; LoRA didn't, which partly explains
+  its higher accuracy / lower rare-emoji F1.
+- **A metric bug we caught:** macro-F1 first averaged over all 20 emojis even when an emoji was absent from both gold
+  and predictions (counted as F1 = 0). Irrelevant on dev/test (all 20 occur), but it would have unfairly lowered
+  YouTube scores. Fixed before computing OOD numbers (`common.macro_f1`).
+- **Colab hiccups:** a package upgrade broke `datasets` (fixed: install only `peft`), Drive mount failed once
+  (re-run the cell, tick all permissions), and the browser blocked a second automatic download.
+- **P1/P2 numbers differ slightly from Projects 1/2:** single retrained models vs. the ensembles we reported then.
 
 ## 8. Oral exam: likely questions
 
@@ -261,21 +334,23 @@ Fill in the short answers once the results are in. Each of us should be able to 
 | Which LLM and why? | |
 | How did you turn classification into a prompt? Why that way? | |
 | What did the instruction / examples / sampling change? | |
-| What is LoRA, intuitively? Why does it save memory? | |
-| What does the LoRA rank do? What did you pick and why? | |
-| What did fine-tuning cost vs. prompting, and was it worth it? | |
-| How did you handle experimental uncertainty? | |
-| Is the LLM better than P1 / P2? By how much, at what cost? | |
-| Where did the OOD data come from? How good is it? | |
+| What is LoRA, intuitively? Why does it save memory? | Freeze the model; for chosen weight matrices learn a small update W + B·A of rank r. Only A and B (8.8M of 494M numbers, 1.8%) get gradients and Adam states, so it fits a 16 GB T4 and adapters are a few MB. |
+| What does the LoRA rank do? What did you pick and why? | Rank = width of the update = capacity. Rank 4 → 16 alone changed nothing; rank 16 on attention **and** MLP was best on dev (11.2 vs ~5). Picked that; then more data (45k) mattered far more than rank. |
+| What did fine-tuning cost vs. prompting, and was it worth it? | 41 min T4 training, 8.8M parameters, 10 GB GPU memory; 0-shot costs nothing but scores 1.3. LoRA: 23.1. *(add Pravallika's best prompt)* |
+| How did you handle experimental uncertainty? | 3 seeds (sd), 95% bootstrap CIs over tweets, paired bootstrap for A vs. B on the same tweets; tuning only on dev, test used once. |
+| Is the LLM better than P1 / P2? By how much, at what cost? | Better than P1 (+3.9), tied with P2 GRU (+1.0, CI [−1.0, +3.0]) on tweets, much higher accuracy (37.6 vs 23%). Costs ~25× the training time on a GPU and ~1000× slower inference. |
+| Where did the OOD data come from? How good is it? | Instagram captions (near shift) and YouTube comments (far shift), labelled like TweetEval (single emoji removed = label), 500 each. Noisy distant labels, YouTube skewed to 😂/❤ and partly non-English; small sets → wide CIs. |
 | How did you make the paraphrases? Did you check them? | |
 | Which models were most / least consistent across paraphrases? | |
 | Why that stress test? What did it show? | |
 | What would you do to make the models more robust? Why should it work? | |
-| What do LLMs do here that P1/P2 couldn't? | |
+| What do LLMs do here that P1/P2 couldn't? | Stay robust far from the training domain: on YouTube LoRA drops 37% vs. 77% for the GRU (+9.6 points, [+6.7, +15.4]). In domain it only ties the GRU. |
 
 ## 9. AI-use log (add to the write-up)
 
 | What | Tool | What we checked / changed ourselves |
 |---|---|---|
-| This guide (plan + split) | Claude Code | *(fill in)* |
+| This guide (plan + split, write-up of steps 2, 3, 4a) | Claude Code | *(fill in)* |
+| Code: `p3/common.py`, `lora.py`, `ood_build.py`, `ood.py`, `ood_baselines.py`, `compare.py`, Colab notebook | Claude Code | *(fill in)* |
+| Choice of OOD sources and labelling rule; cutting the sweep to fit Colab time | Claude Code, decided together | *(fill in)* |
 | *(fill in)* | | |
