@@ -103,6 +103,23 @@
    "infer_s_per_1k": 23.5,
    "trainable": 8798208,
    "hardware": "Tesla T4"
+  },
+  "lora_r16_attn_mlp_full": {
+   "label": "Qwen + LoRA, 45k tweets",
+   "seeds": 1,
+   "test": {
+    "f1_mean": 0.23090673244492682,
+    "f1_sd": null,
+    "ci95_seed0": [
+     0.21415012317655152,
+     0.24705972841607898
+    ],
+    "accuracy_mean": 0.376
+   },
+   "train_min": 41.0,
+   "infer_s_per_1k": 23.0,
+   "trainable": 8798208,
+   "hardware": "Tesla T4"
   }
  },
  "paired": {
@@ -111,6 +128,30 @@
    "ci95": [
     0.09688628294682004,
     0.12231290236255053
+   ],
+   "p_a_better": 1.0
+  },
+  "lora_r16_attn_mlp_full vs lora_r16_attn_mlp (test)": {
+   "diff": 0.10788738541811088,
+   "ci95": [
+    0.09132809635151871,
+    0.12485603458560678
+   ],
+   "p_a_better": 1.0
+  },
+  "lora_r16_attn_mlp_full vs p2_gru (test)": {
+   "diff": 0.010025775756852234,
+   "ci95": [
+    -0.009878294671699516,
+    0.029803662129377437
+   ],
+   "p_a_better": 0.849
+  },
+  "lora_r16_attn_mlp_full vs p1_bow (test)": {
+   "diff": 0.039263679135045915,
+   "ci95": [
+    0.018022149686307137,
+    0.058703904536951776
    ],
    "p_a_better": 1.0
   },
