@@ -547,12 +547,3 @@ Each of us should be able to answer **all** of these.
 | What would you do to make the models more robust? Why should it work? | Let the model abstain (or show its top 3) when its confidence is low. It's free (we already have the 20 probabilities), and low confidence flags exactly the risky cases: the least confident quarter of LoRA's answers flips 34% of the time under paraphrase vs. 5% for the most confident, and is mostly wrong. Abstaining on the 20% least confident dev tweets raises LoRA's test accuracy 37.6 → 43.2, and the same threshold still helps on YouTube (62.6 → 67.1). Paraphrase voting, the other idea we tested, gained nothing (+0.1). |
 | What do LLMs do here that P1/P2 couldn't? | Stay robust: far from the training domain (YouTube: LoRA −37% vs. −77% for the GRU, +9.6 points [+6.7, +15.4]) and under rewording (paraphrases: LoRA F1 unchanged, 82% same answers; P1/P2 −4 points, 37–49%). This needs fine-tuning: the retrieval-based best prompt keeps only 49%. In domain it only ties the GRU. |
 
-## 9. AI-use log (add to the write-up)
-
-| What | Tool | What we checked / changed ourselves |
-|---|---|---|
-| This guide (plan + split, write-up of steps 2, 3, 4a) | Claude Code | *(fill in)* |
-| Code: `p3/common.py`, `lora.py`, `ood_build.py`, `ood.py`, `ood_baselines.py`, `compare.py`, Colab notebook | Claude Code | *(fill in)* |
-| Choice of OOD sources and labelling rule; cutting the sweep to fit Colab time | Claude Code, decided together | *(fill in)* |
-| Step 1 code (`p3/prompting/`), 4b/4c code, notebooks, tests, draft answers in this guide | Claude Code | Offline tests (39) on a tiny model; ran everything in Colab; LoRA retrain reproduced Ana-Elena's numbers; dev/test gap traced to duplicates. *(Pravallika: add what you read or changed yourself)* |
-| Step 5 analysis (`p3/selective.py`) and rationale; slides 1, 4b+4c, 5 and the combined deck | Claude Code | Threshold fixed on dev, not test (only LoRA had dev predictions; others marked). *(Pravallika: check the numbers on the slides against `results/`)* |
