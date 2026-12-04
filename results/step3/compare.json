@@ -1,0 +1,150 @@
+{
+ "systems": {
+  "p1_bow": {
+   "label": "P1 bag-of-words + bigrams",
+   "seeds": 1,
+   "ood_instagram": {
+    "f1_mean": 0.13200796970347475,
+    "f1_sd": null,
+    "ci95_seed0": [
+     0.0797425094181155,
+     0.171163454944853
+    ],
+    "accuracy_mean": 0.174
+   },
+   "ood_youtube": {
+    "f1_mean": 0.08547744352797826,
+    "f1_sd": null,
+    "ci95_seed0": [
+     0.06255961057135213,
+     0.11501437748236956
+    ],
+    "accuracy_mean": 0.436
+   },
+   "test": {
+    "f1_mean": 0.1916430533098809,
+    "f1_sd": null,
+    "ci95_seed0": [
+     0.17284794120983424,
+     0.20859033440774366
+    ],
+    "accuracy_mean": 0.2595
+   },
+   "train_min": 0.2,
+   "infer_s_per_1k": null,
+   "trainable": null,
+   "hardware": "M4 laptop CPU"
+  },
+  "p2_gru": {
+   "label": "P2 GRU, GloVe",
+   "seeds": 3,
+   "ood_instagram": {
+    "f1_mean": 0.12318688415220887,
+    "f1_sd": 0.021482155896005124,
+    "ci95_seed0": [
+     0.10161151872776233,
+     0.18233109076190185
+    ],
+    "accuracy_mean": 0.13533333333333333
+   },
+   "ood_youtube": {
+    "f1_mean": 0.049113317052936596,
+    "f1_sd": 0.0034368031518628365,
+    "ci95_seed0": [
+     0.03933292740609019,
+     0.060701977884831594
+    ],
+    "accuracy_mean": 0.292
+   },
+   "test": {
+    "f1_mean": 0.21560867795873206,
+    "f1_sd": 0.006312190761628552,
+    "ci95_seed0": [
+     0.20223176140193214,
+     0.23724818430230404
+    ],
+    "accuracy_mean": 0.23266666666666666
+   },
+   "train_min": 1.7,
+   "infer_s_per_1k": null,
+   "trainable": null,
+   "hardware": "M4 laptop CPU"
+  },
+  "base_0shot": {
+   "label": "Qwen 0.5B, 0-shot",
+   "seeds": 1,
+   "test": {
+    "f1_mean": 0.012741317293162201,
+    "f1_sd": null,
+    "ci95_seed0": [
+     0.00884906120953754,
+     0.016735786136447682
+    ],
+    "accuracy_mean": 0.026
+   },
+   "train_min": null,
+   "infer_s_per_1k": 16.0,
+   "trainable": null,
+   "hardware": "Tesla T4"
+  },
+  "lora_r16_attn_mlp": {
+   "label": "Qwen + LoRA, 10k tweets",
+   "seeds": 3,
+   "test": {
+    "f1_mean": 0.1193048150706854,
+    "f1_sd": 0.014855478186455372,
+    "ci95_seed0": [
+     0.11022509147953673,
+     0.13438501089285507
+    ],
+    "accuracy_mean": 0.28633333333333333
+   },
+   "train_min": 9.2,
+   "infer_s_per_1k": 23.5,
+   "trainable": 8798208,
+   "hardware": "Tesla T4"
+  }
+ },
+ "paired": {
+  "lora_r16_attn_mlp vs base_0shot (test)": {
+   "diff": 0.11027802973365373,
+   "ci95": [
+    0.09688628294682004,
+    0.12231290236255053
+   ],
+   "p_a_better": 1.0
+  },
+  "lora_r16_attn_mlp vs p1_bow (test)": {
+   "diff": -0.06862370628306497,
+   "ci95": [
+    -0.08730195908505606,
+    -0.049636358794437625
+   ],
+   "p_a_better": 0.0
+  },
+  "p2_gru vs p1_bow (test)": {
+   "diff": 0.02923790337819368,
+   "ci95": [
+    0.0059845154879502194,
+    0.05089199361043192
+   ],
+   "p_a_better": 0.998
+  },
+  "p2_gru vs p1_bow (ood_instagram)": {
+   "diff": 0.013857488245675065,
+   "ci95": [
+    -0.02885024916017864,
+    0.05885861452234126
+   ],
+   "p_a_better": 0.76
+  },
+  "p2_gru vs p1_bow (ood_youtube)": {
+   "diff": -0.03677388901883146,
+   "ci95": [
+    -0.06326616338402005,
+    -0.013026516024387678
+   ],
+   "p_a_better": 0.0
+  }
+ }
+}

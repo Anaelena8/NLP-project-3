@@ -1,0 +1,14 @@
+| System | Seeds | Test macro-F1 | 95% CI (seed 0) | Instagram | YouTube | Drop Insta / YT | Trainable params | Train (min) | Inference (s / 1k tweets) | Hardware |
+|---|---|---|---|---|---|---|---|---|---|---|
+| P1 bag-of-words + bigrams | 1 | 19.2 | [17.3, 20.9] | 13.2 | 8.5 | -6.0 / -10.6 | – | 0.2 | – | M4 laptop CPU |
+| P2 GRU, GloVe | 3 | 21.6 ± 0.6 | [20.2, 23.7] | 12.3 ± 2.1 | 4.9 ± 0.3 | -9.2 / -16.6 | – | 1.7 | – | M4 laptop CPU |
+| Qwen 0.5B, 0-shot | 1 | 1.3 | [0.9, 1.7] | – | – | – / – | – | – | 16.0 | Tesla T4 |
+| Qwen + LoRA, 10k tweets | 3 | 11.9 ± 1.5 | [11.0, 13.4] | – | – | – / – | 8.8M | 9.2 | 23.5 | Tesla T4 |
+
+Paired bootstrap, seed-0 runs, macro-F1 difference (A − B) in points:
+
+- lora_r16_attn_mlp vs base_0shot (test): +11.0 [+9.7, +12.2], P(A better) = 1.00
+- lora_r16_attn_mlp vs p1_bow (test): -6.9 [-8.7, -5.0], P(A better) = 0.00
+- p2_gru vs p1_bow (test): +2.9 [+0.6, +5.1], P(A better) = 1.00
+- p2_gru vs p1_bow (ood_instagram): +1.4 [-2.9, +5.9], P(A better) = 0.76
+- p2_gru vs p1_bow (ood_youtube): -3.7 [-6.3, -1.3], P(A better) = 0.00
